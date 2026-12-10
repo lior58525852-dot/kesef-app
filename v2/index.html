@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="עיר הכסף"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f7fb">
+<meta name="description" content="רושמים הוצאות והכנסות בשנייה: צילום קבלה, הקלטה או הקלדה. הנתונים נשמרים במכשיר שלך.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<title>עיר הכסף</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#111827;--ink2:#374151;--mut:#6b7280;--line:#eceef3;--acc:#4f46e5;--acc2:#6366f1;--accS:#eef2ff;--inc:#059669;--incS:#ecfdf5;--bad:#dc2626;--badS:#fef2f2;--warn:#d97706;--r:20px;
+ --sh:0 1px 2px rgba(17,24,39,.04),0 6px 20px rgba(17,24,39,.05)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Arial,sans-serif;font-size:16px;-webkit-font-smoothing:antialiased}
+body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.hide{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:0 18px}
+/* page title */
+.ptop{padding:calc(18px + env(safe-area-inset-top)) 0 6px;position:sticky;top:0;z-index:20;background:linear-gradient(var(--bg) 82%,rgba(246,247,251,0))}
+.ptop .t{font-size:32px;font-weight:800;letter-spacing:-.5px}
+.mon{display:flex;align-items:center;gap:6px;margin-top:2px}
+.mon button{border:0;background:#fff;width:34px;height:34px;border-radius:50%;box-shadow:var(--sh);font-size:16px;color:var(--ink2)}
+.mon b{font-size:15px;color:var(--ink2);min-width:96px;text-align:center}
+/* total card */
+.total{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px 18px 16px;margin-top:12px}
+.total .l{font-size:13.5px;color:var(--mut);font-weight:600}.total .v{font-size:38px;font-weight:800;letter-spacing:-1px;margin-top:2px}
+.total .s{font-size:13px;color:var(--mut);margin-top:4px}
+.total.inc .v{color:var(--inc)}
+/* list */
+.day{font-size:13px;font-weight:700;color:var(--mut);margin:20px 4px 8px;display:flex;justify-content:space-between}
+.list{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+.it{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line);cursor:pointer;background:#fff;transition:background .15s}
+.it:last-child{border-bottom:0}.it:active{background:#f9fafb}
+.it .ic{width:42px;height:42px;border-radius:14px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:21px;flex:none;position:relative}
+.it .ic .ph{position:absolute;bottom:-3px;left:-3px;font-size:11px;background:#fff;border-radius:7px;padding:0 2px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.it .t{flex:1;min-width:0}.it .t b{display:block;font-size:15.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it .t span{font-size:12.5px;color:var(--mut)}
+.it .v{font-weight:750;font-size:16px;white-space:nowrap}.it .v.inc{color:var(--inc)}
+.empty{text-align:center;padding:46px 20px;color:var(--mut)}.empty .e{font-size:46px}.empty b{display:block;color:var(--ink);font-size:17px;margin:10px 0 4px}
+/* fab */
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));height:58px;padding:0 26px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-size:17px;font-weight:750;box-shadow:0 10px 28px rgba(79,70,229,.38);z-index:41;display:flex;align-items:center;gap:8px}
+.fab span{font-size:26px;line-height:0;margin-top:-2px}.fab.inc{background:var(--inc);box-shadow:0 10px 28px rgba(5,150,105,.35)}
+/* nav */
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.94);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-top:1px solid var(--line);display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:40}
+nav.tabs button{flex:1;border:0;background:none;display:grid;justify-items:center;gap:2px;font-size:11.5px;font-weight:650;color:#9ca3af;padding:5px 0}
+nav.tabs button span{font-size:22px;filter:grayscale(1);opacity:.6}nav.tabs button.on{color:var(--acc)}nav.tabs button.on span{filter:none;opacity:1}
+/* sheet */
+#sheetbg{position:fixed;inset:0;background:rgba(17,24,39,.4);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}#sheetbg.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:#fff;border-radius:26px 26px 0 0;z-index:61;padding:8px 18px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);max-width:560px;margin:0 auto}
+#sheet.on{transform:none}.grab{width:40px;height:5px;border-radius:9px;background:#d1d5db;margin:4px auto 12px}
+#sheet h2{margin:0 0 4px;font-size:21px;font-weight:800}
+.sub{color:var(--mut);font-size:13.5px;margin:0 0 12px}
+/* add options */
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.opt{border:0;background:#f9fafb;border-radius:18px;padding:18px 12px;display:grid;justify-items:center;gap:6px;font-weight:700;font-size:15px;border:1.5px solid var(--line)}
+.opt span{font-size:32px}.opt small{font-weight:500;color:var(--mut);font-size:12px}.opt:active{background:var(--accS);border-color:var(--acc2)}
+/* form */
+.amtw{display:flex;align-items:center;justify-content:center;gap:4px;margin:6px 0 4px}.amtw i{font-style:normal;font-size:30px;color:var(--mut);font-weight:700}
+.amt{font-size:46px;font-weight:800;text-align:center;border:0;width:62%;padding:2px 0;background:none;letter-spacing:-1px}.amt:focus{outline:none}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:6px 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.cats::-webkit-scrollbar{display:none}
+.cat{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:8px 10px;display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:650;min-width:70px}
+.cat span{font-size:22px}.cat.on{border-color:var(--acc);background:var(--accS);color:var(--acc)}
+.in{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;font-size:16px}.in:focus{outline:none;border-color:var(--acc2)}
+label.f{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--ink2);margin-top:12px}
+.row{display:flex;align-items:center;gap:8px}.sp{flex:1}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{border:0;background:var(--acc);color:#fff;border-radius:16px;padding:15px 16px;font-weight:750;width:100%;font-size:16px}
+.btn.inc{background:var(--inc)}.btn.sec{background:#f3f4f6;color:var(--ink)}.btn.red{background:var(--badS);color:#b91c1c}.btn.sm{width:auto;padding:9px 14px;font-size:14px;border-radius:12px}
+.photo{width:100%;max-height:220px;object-fit:cover;border-radius:16px;margin-top:8px;background:#f3f4f6}
+.attw{margin-top:10px}.pdf{background:#f3f4f6;border-radius:14px;padding:14px;font-weight:700;text-align:center}
+#viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:90;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#viewer img{max-width:100%;max-height:100%;object-fit:contain}#viewer button{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;border:0;background:rgba(255,255,255,.2);color:#fff;width:40px;height:40px;border-radius:50%;font-size:20px}
+.work{background:linear-gradient(135deg,#ecfdf5,#eef2ff);border-radius:var(--r);padding:14px 16px;margin-top:12px;cursor:pointer;box-shadow:var(--sh)}.work .l{font-size:13px;font-weight:700;color:#065f46}.work .v{font-size:24px;font-weight:800;margin-top:2px}.work .s{font-size:12.5px;color:var(--mut);margin-top:3px}
+.status{font-size:13px;color:var(--acc);background:var(--accS);border-radius:12px;padding:9px 12px;margin-top:10px}
+/* voice */
+.mic{width:108px;height:108px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:44px;margin:12px auto 4px;display:block;box-shadow:0 12px 30px rgba(79,70,229,.35)}
+.mic.on{animation:pulse 1.2s ease-in-out infinite;background:#dc2626}@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(220,38,38,.15)}}
+.heard{text-align:center;font-size:18px;font-weight:650;min-height:26px;margin-top:6px}
+/* insights & settings */
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-top:14px}
+.card h3{margin:0 0 12px;font-size:17px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}.card h3 small{font-weight:500;color:var(--mut);font-size:12.5px}
+.seg{display:flex;background:#e9ebf1;border-radius:14px;padding:4px;gap:4px;margin-top:10px;overflow-x:auto}
+.seg button{flex:1 0 auto;border:0;background:transparent;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700;color:var(--ink2);white-space:nowrap}.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);color:var(--ink)}
+.bar{height:8px;border-radius:99px;background:#eef0f4;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:var(--inc);transition:width .6s}.bar i.w{background:var(--warn)}.bar i.b{background:var(--bad)}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpi div{background:#f9fafb;border-radius:14px;padding:10px 6px;text-align:center}.kpi b{display:block;font-size:17px}.kpi span{font-size:11.5px;color:var(--mut)}
+.li{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}.li:last-child{border-bottom:0}
+.li .ic{width:40px;height:40px;border-radius:13px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}.li .t{flex:1;min-width:0}.li .t b{display:block;font-size:15px}.li .t span{font-size:12.5px;color:var(--mut)}.li .v{font-weight:700;white-space:nowrap;font-size:14px}
+.note{background:var(--accS);color:#3730a3;border-radius:14px;padding:11px 13px;font-size:13.5px;line-height:1.6}
+.warnbox{background:#fff7ed;color:#9a3412;border-radius:14px;padding:11px 13px;font-size:13.5px;line-height:1.6}
+.muted{color:var(--mut)}.small{font-size:13px}
+ol.steps{margin:6px 0 0;padding-inline-start:20px;line-height:1.8;font-size:14px}
+code.url{display:block;direction:ltr;text-align:left;background:#111827;color:#e5e7eb;border-radius:12px;padding:10px;font-size:11.5px;word-break:break-all;margin-top:8px;white-space:pre-wrap}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:700}
+.emo{font-size:26px;width:48px;height:48px;border-radius:14px;border:2px solid var(--line);background:#fff}.emo.on{border-color:var(--acc);background:var(--accS)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.sw{position:relative;width:48px;height:29px;flex:none;display:inline-block}.sw input{opacity:0;width:0;height:0}.sw i{position:absolute;inset:0;background:#d1d5db;border-radius:99px;transition:.2s}.sw i:after{content:'';position:absolute;top:3px;right:3px;width:23px;height:23px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}.sw input:checked+i{background:var(--inc)}.sw input:checked+i:after{right:22px}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-20px);background:#111827;color:#fff;padding:11px 18px;border-radius:16px;font-size:14.5px;font-weight:600;opacity:0;transition:.25s;z-index:80;max-width:90vw;text-align:center;pointer-events:none}
+#toast.on{opacity:1;transform:translateX(-50%)}
+/* city */
+.city-svg{display:block;width:100%;height:auto;border-radius:16px;touch-action:manipulation}.city-svg [data-k]{cursor:pointer}
+.c-cloud{animation:cCloud 40s linear infinite}@keyframes cCloud{from{transform:translateX(-90px)}to{transform:translateX(440px)}}
+.c-twk{animation:cTw 2.4s ease-in-out infinite}@keyframes cTw{50%{opacity:.25}}.c-wave{animation:cWave 2.2s linear infinite}@keyframes cWave{to{transform:translateX(20px)}}
+.c-hook{animation:cHook 2.6s ease-in-out infinite}@keyframes cHook{50%{transform:translateY(8px)}}.c-surf{animation:cSurf 3s ease-in-out infinite}@keyframes cSurf{50%{transform:translate(6px,-3px) rotate(-4deg)}}
+.c-rain{animation:cRain .8s linear infinite}@keyframes cRain{from{transform:translateY(-10px)}to{transform:translateY(200px)}}
+.c-new{transform-box:fill-box;transform-origin:50% 100%;animation:cRise 1.1s cubic-bezier(.2,1.4,.4,1) both}@keyframes cRise{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:1}}
+.c-flag{animation:cFlag 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:0 50%}@keyframes cFlag{50%{transform:skewY(8deg)}}.c-warn{animation:cTw 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.city-svg *{animation:none!important}}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+.tm-big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.tm-big>div{background:#f9fafb;border-radius:14px;padding:10px;display:grid;gap:2px}.tm-big b{font-size:19px}.tm-big span,.tm-big small{font-size:11.5px;color:var(--mut)}
+input[type=range]{width:100%;accent-color:var(--inc)}
+/* onboarding + splash */
+#onb{min-height:100vh;padding:calc(40px + env(safe-area-inset-top)) 20px 30px;background:var(--bg)}
+#onb .hero{text-align:center}#onb .hero .e{font-size:64px}#onb h1{font-size:30px;margin:8px 0 4px;letter-spacing:-.5px}#onb p{color:var(--mut);margin:0}
+#onb .box{background:#fff;border-radius:24px;box-shadow:var(--sh);padding:20px;max-width:480px;margin:22px auto 0}
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg);transition:opacity .4s}
+#splash.out{opacity:0;pointer-events:none}#splash .e{font-size:58px;animation:bob 1.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-8px)}}#splash b{font-size:19px}
+</style>
+</head>
+<body>
+<div id="splash"><div class="e">🏙️</div><b id="sp-hi">עיר הכסף</b></div>
+<div id="onb" class="hide"></div>
+<div id="app" class="hide"><main class="wrap" id="main"></main></div>
+<button class="fab hide" id="fab"><span>＋</span><b id="fab-t">הוצאה</b></button>
+<nav class="tabs hide" id="tabs">
+  <button data-p="exp" class="on"><span>🧾</span>הוצאות</button>
+  <button data-p="inc"><span>💰</span>הכנסות</button>
+  <button data-p="ins"><span>📊</span>תובנות</button>
+  <button data-p="set"><span>⚙️</span>הגדרות</button>
+</nav>
+<div id="sheetbg"></div><div id="sheet" role="dialog" aria-modal="true"></div>
+<div id="toast" role="status"></div>
+<input type="file" id="f-cam" accept="image/*" capture="environment" hidden><input type="file" id="f-gal" accept="image/*" hidden>
+
+<script>
+'use strict';
+/* ========== STORE ========== */
+const KEY='mc-data-v1';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>'₪'+Math.round(+n||0).toLocaleString('he-IL');
+const fmt2=n=>'₪'+(+n||0).toLocaleString('he-IL',{maximumFractionDigits:2});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const tok=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());const curM=()=>today().slice(0,7);
+const dim=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
+const dd=d=>{const x=new Date(d+'T12:00:00');return x.getDate()+'/'+(x.getMonth()+1);};
+const MN=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const API=/github\.io$|^localhost$|^$/.test(location.hostname)?null:location.origin; // server features only where the API is deployed
+const DEF_CATS=[
+ {id:'sup',ic:'🛒',n:'סופר',b:1200,bld:'market'},{id:'rest',ic:'🍽️',n:'אוכל בחוץ',b:600,habit:1,bld:'cafe'},{id:'del',ic:'🛵',n:'משלוחים',b:200,habit:1,bld:'kiosk'},
+ {id:'car',ic:'🚗',n:'תחבורה',b:800,bld:'garage'},{id:'shop',ic:'🛍️',n:'קניות',b:400,habit:1,bld:'mall'},{id:'fun',ic:'🎉',n:'בילויים',b:400,habit:1,bld:'park'},
+ {id:'subs',ic:'📱',n:'מנויים',b:100,habit:1,bld:'tower'},{id:'health',ic:'💊',n:'בריאות',b:200,bld:'clinic'},{id:'home',ic:'🏠',n:'בית וחשבונות',b:0,fixed:1,bld:'house'},{id:'other',ic:'🎁',n:'אחר',b:200,bld:'shed'}];
+let D=null;
+function load(){try{D=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){D=null;}return D;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){toast('⚠️ לא הצלחתי לשמור במכשיר');}}
+function cat(id){return D.cats.find(c=>c.id===id)||{id,ic:'❔',n:'ללא קטגוריה',b:0};}
+const flexCats=()=>D.cats.filter(c=>!c.fixed);
+const txM=m=>D.tx.filter(t=>t.d.startsWith(m));const incM=m=>D.inc.filter(t=>t.d.startsWith(m));
+const sum=a=>a.reduce((s,t)=>s+(+t.a||0),0);
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600);}
+function markActive(){const d=today();D.act=D.act||[];if(!D.act.includes(d)){D.act.push(d);if(D.act.length>800)D.act=D.act.slice(-800);save();}}
+/* photos live in IndexedDB (too big for localStorage) */
+const IDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((ok,no)=>{const r=indexedDB.open('mc-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>{this.db=r.result;ok(this.db);};r.onerror=()=>no(r.error);});},
+  async put(k,v){const db=await this.open();return new Promise(ok=>{const t=db.transaction('p','readwrite');t.objectStore('p').put(v,k);t.oncomplete=()=>ok();t.onerror=()=>ok();});},
+  async get(k){const db=await this.open();return new Promise(ok=>{const r=db.transaction('p').objectStore('p').get(k);r.onsuccess=()=>ok(r.result||null);r.onerror=()=>ok(null);});},
+  async del(k){try{const db=await this.open();db.transaction('p','readwrite').objectStore('p').delete(k);}catch(e){}},
+  async clear(){try{const db=await this.open();db.transaction('p','readwrite').objectStore('p').clear();}catch(e){}}};
+
+/* ========== SHEET ========== */
+function sheet(html,mount){const s=$('#sheet');s.innerHTML='<div class="grab"></div>'+html;s.classList.add('on');$('#sheetbg').classList.add('on');s.scrollTop=0;if(mount)mount(s);}
+function closeSheet(){$('#sheet').classList.remove('on');$('#sheetbg').classList.remove('on');}
+$('#sheetbg').onclick=closeSheet;
+(()=>{let y0=null;const s=$('#sheet');s.addEventListener('touchstart',e=>{if(s.scrollTop<=0)y0=e.touches[0].clientY;},{passive:true});s.addEventListener('touchend',e=>{if(y0!==null&&e.changedTouches[0].clientY-y0>90)closeSheet();y0=null;},{passive:true});})();
+
+/* ========== ONBOARDING ========== */
+const EMOJI=['😎','🙂','🦊','🐼','🦁','🐯','🐨','🐸','🏄','🧑‍💻','👩‍🎓','🌟'];
+let OB={name:'',emoji:'😎'};
+function onb(){['#app','#tabs','#fab'].forEach(s=>$(s).classList.add('hide'));const o=$('#onb');o.classList.remove('hide');
+  o.innerHTML=`<div class="hero"><div class="e">🏙️</div><h1>עיר הכסף</h1><p>כל הוצאה בשנייה: צילום, הקלטה או הקלדה</p></div>
+   <div class="box"><label class="f" style="margin-top:0">איך לקרוא לך?<input class="in" id="ob-n" maxlength="24" value="${esc(OB.name)}" placeholder="השם שלך" autocomplete="given-name"></label>
+   <label class="f">בחר דמות</label><div class="chips" style="margin-top:6px">${EMOJI.map(e=>`<button class="emo ${e===OB.emoji?'on':''}" data-e="${e}">${e}</button>`).join('')}</div>
+   <div class="note" style="margin-top:16px">🔒 הכול נשמר רק בטלפון שלך. בלי הרשמה, בלי סיסמה ובלי פרטי בנק.</div>
+   <button class="btn" id="ob-go" style="margin-top:16px">יאללה, מתחילים</button>${oldExport()?'<button class="btn sec" id="ob-old" style="margin-top:10px">📥 להמשיך עם הנתונים מהאפליקציה הקודמת</button>':''}</div>`;
+  const ol=$('#ob-old');if(ol)ol.onclick=async()=>{const x=oldExport();D=null;const r=importOld(x);if($('#ob-n').value.trim())D.profile.name=$('#ob-n').value.trim().slice(0,24);D.profile.emoji=OB.emoji;save();const n=await seedPull();start();toast(`📥 הועברו ${r.nt} הוצאות ו-${r.ni+n} הכנסות`);};
+  o.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{OB.name=$('#ob-n').value;OB.emoji=b.dataset.e;onb();});
+  $('#ob-go').onclick=()=>{const n=$('#ob-n').value.trim();if(!n){$('#ob-n').focus();toast('איך לקרוא לך?');return;}
+    D={v:2,profile:{name:n.slice(0,24),emoji:OB.emoji,income:0,payday:0,created:today(),token:tok()},cats:DEF_CATS.map(c=>({...c})),tx:[],inc:[],
+      goals:[{id:uid(),ic:'🎯',n:'קרן חירום',a:3000,saved:[]}],cal:{url:'',rules:[],ev:[],t:0},tm:{y:20,cut:50,ret:5,on:null,custom:[]},city:{seen:0},act:[today()]};
+    save();start();};}
+
+/* ========== NAV ========== */
+let PAGE='exp',VM=null,INS='city';
+function go(p,keep){PAGE=p;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));const f=$('#fab');f.classList.toggle('hide',!(p==='exp'||p==='inc'));f.classList.toggle('inc',p==='inc');$('#fab-t').textContent=p==='inc'?'הכנסה':'הוצאה';render();if(!keep)window.scrollTo(0,0);}
+$$('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.p));
+$('#fab').onclick=()=>PAGE==='inc'?addInc():addMenu();
+const vm=()=>VM||curM();
+function monTop(title){const m=vm();const [y,mo]=m.split('-').map(Number);return `<div class="ptop"><div class="t">${title}</div><div class="mon"><button data-mv="1" aria-label="חודש קודם">›</button><b>${MN[mo-1]} ${y}</b><button data-mv="-1" aria-label="חודש הבא" ${m>=curM()?'disabled style="opacity:.3"':''}>‹</button></div></div>`;}
+function bindMon(){$$('[data-mv]').forEach(b=>b.onclick=()=>{const [y,m]=vm().split('-').map(Number);const d=new Date(y,m-1-(+b.dataset.mv),1);const nm=ymd(d).slice(0,7);if(nm>curM())return;VM=nm===curM()?null:nm;render();});}
+function render(){const m=$('#main');
+  if(PAGE==='exp'){const T=txM(vm()).sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0));const tot=sum(T);
+    let h=monTop('הוצאות')+`<div class="total"><div class="l">סה״כ הוצאות החודש</div><div class="v">${fmt2(tot)}</div><div class="s">${T.length} הוצאות${vm()===curM()&&T.length?` · היום ${fmt(sum(T.filter(t=>t.d===today())))}`:''}</div></div>`;
+    if(!T.length)h+=`<div class="empty"><div class="e">🧾</div><b>עוד אין הוצאות ${vm()===curM()?'החודש':'בחודש הזה'}</b>לוחצים על ＋ למטה: צילום קבלה, הקלטה או הקלדה</div>`;
+    else{let last='',grp=[];const flush=()=>{if(!grp.length)return;h+=`<div class="day"><span>${dayName(last)}</span><span>${fmt2(sum(grp))}</span></div><div class="list">${grp.map(txRow).join('')}</div>`;grp=[];};
+      T.forEach(t=>{if(t.d!==last){flush();last=t.d;}grp.push(t);});flush();}
+    m.innerHTML=h;bindMon();$$('[data-tx]').forEach(r=>r.onclick=()=>txForm(D.tx.find(t=>t.id===r.dataset.tx)));}
+  if(PAGE==='inc'){const I=incM(vm()).sort((a,b)=>b.d.localeCompare(a.d));const tot=sum(I);
+    let h=monTop('הכנסות')+workCard()+`<div class="total inc"><div class="l">סה״כ הכנסות החודש</div><div class="v">${fmt2(tot)}</div><div class="s">${I.length} הכנסות</div></div>`;
+    h+=I.length?`<div class="day"><span>כל ההכנסות</span></div><div class="list">${I.map(x=>`<div class="it" data-inc="${x.id}"><div class="ic">${x.ic||'💰'}</div><div class="t"><b>${esc(x.n||'הכנסה')}</b><span>${dayName(x.d)}${x.att?' · 📎 תלוש מצורף':''}</span></div><div class="v inc">+${fmt2(x.a)}</div></div>`).join('')}</div>`
+      :`<div class="empty"><div class="e">💰</div><b>עוד אין הכנסות ${vm()===curM()?'החודש':'בחודש הזה'}</b>משכורת, מלגה, החזר, עבודה צדדית. לוחצים על ＋ הכנסה</div>`;
+    m.innerHTML=h;bindMon();const wc=$('#wk-c');if(wc)wc.onclick=workSheet;$$('[data-inc]').forEach(r=>r.onclick=()=>addInc(D.inc.find(x=>x.id===r.dataset.inc)));}
+  if(PAGE==='ins'){m.innerHTML=`<div class="ptop"><div class="t">תובנות</div></div><div class="seg">${[['city','🏙️ העיר'],['bud','📊 תקציב'],['goals','🎯 יעדים'],['tm','⏳ מכונת זמן'],['cal','📅 השבוע']].map(([k,n])=>`<button data-ins="${k}" class="${INS===k?'on':''}">${n}</button>`).join('')}</div><div id="insb"></div>`;
+    $$('[data-ins]').forEach(b=>b.onclick=()=>{INS=b.dataset.ins;render();});const b=$('#insb');
+    if(INS==='city'){b.innerHTML=cityCard();cityBind();}
+    if(INS==='bud')b.innerHTML=budCard();
+    if(INS==='goals'){b.innerHTML=goalsCard();bindGoals();}
+    if(INS==='tm'){b.innerHTML=tmCard();bindTm();}
+    if(INS==='cal')b.innerHTML=calCard();}
+  if(PAGE==='set'){m.innerHTML=setHtml();bindSet();}}
+function dayName(d){const t=today(),y=ymd(new Date(Date.now()-864e5));if(d===t)return 'היום';if(d===y)return 'אתמול';return new Date(d+'T12:00:00').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'});}
+function txRow(t){const c=cat(t.c);return `<div class="it" data-tx="${t.id}"><div class="ic">${c.ic}${t.ph?'<span class="ph">📷</span>':''}</div><div class="t"><b>${esc(t.n||c.n)}</b><span>${esc(c.n)}${t.src==='applepay'?' · Apple Pay':t.src==='voice'?' · 🎙️':t.src==='claude'?' · 🤖 Claude':''}</span></div><div class="v">${fmt2(t.a)}</div></div>`;}
+
+/* ========== ADD: menu + 4 ways ========== */
+function addMenu(){sheet(`<h2>הוספת הוצאה</h2><p class="sub">איך נוח לך?</p><div class="opts">
+  <button class="opt" data-a="cam"><span>📷</span>צילום קבלה<small>האפליקציה קוראת את הסכום</small></button>
+  <button class="opt" data-a="gal"><span>🖼️</span>מהגלריה<small>תמונה של קבלה או אישור</small></button>
+  <button class="opt" data-a="voice"><span>🎙️</span>הקלטה<small>"קפה 18 שקל"</small></button>
+  <button class="opt" data-a="man"><span>⌨️</span>ידני<small>סכום וקטגוריה</small></button></div>
+  <p class="small muted" style="text-align:center;margin-top:14px">אפשר גם לבקש מ-Claude: "תוסיף הוצאה של 40 על קפה" (הגדרות ← הוספה דרך Claude)</p>`,s=>{
+  s.querySelector('[data-a="cam"]').onclick=()=>{closeSheet();$('#f-cam').click();};s.querySelector('[data-a="gal"]').onclick=()=>{closeSheet();$('#f-gal').click();};
+  s.querySelector('[data-a="voice"]').onclick=voice;s.querySelector('[data-a="man"]').onclick=()=>txForm();});}
+$('#f-cam').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)fromPhoto(f);};$('#f-gal').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)fromPhoto(f);};
+function txForm(t,pre){const e=!!(t&&D.tx.some(x=>x.id===t.id));t=t||{id:uid(),d:today(),a:'',c:'',n:'',...(pre||{})};let selC=t.c||'';
+  sheet(`<h2>${e?'עריכת הוצאה':'הוצאה חדשה'}</h2>
+   <div class="amtw"><i>₪</i><input class="amt" id="f-a" type="number" inputmode="decimal" placeholder="0" value="${t.a}"></div>
+   <div class="cats" id="f-c">${D.cats.map(c=>`<button class="cat ${c.id===selC?'on':''}" data-c="${c.id}"><span>${c.ic}</span>${esc(c.n)}</button>`).join('')}</div>
+   <label class="f">על מה?<input class="in" id="f-n" maxlength="60" value="${esc(t.n)}" placeholder="לדוגמה: קפה, שופרסל, דלק"></label>
+   <label class="f">תאריך<input class="in" id="f-d" type="date" value="${t.d}"></label>
+   <div id="f-ph"></div><div id="f-st"></div>
+   <button class="btn" id="f-s" style="margin-top:16px">${e?'שמירה':'הוספה'}</button>${e?'<button class="btn red" id="f-x" style="margin-top:8px">מחיקה</button>':''}`,s=>{
+   if(t.ph||t._img){const show=src=>{$('#f-ph').innerHTML=`<img class="photo" src="${src}" alt="קבלה">`;};if(t._img)show(t._img);else IDB.get(t.id).then(v=>{if(v)show(v);});}
+   if(t._st)$('#f-st').innerHTML=`<div class="status">${t._st}</div>`;
+   setTimeout(()=>{const f=$('#f-a');if(!e&&f&&!t.a)f.focus();},280);
+   $('#f-n').addEventListener('change',()=>{if(!selC){const g=guessCat($('#f-n').value);if(g){selC=g;s.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x.dataset.c===g));}}});
+   s.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{selC=b.dataset.c;s.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b));});
+   $('#f-s').onclick=async()=>{const a=+$('#f-a').value;if(!(a>0)){$('#f-a').focus();toast('כמה זה עלה?');return;}const n=$('#f-n').value.trim();if(!selC)selC=guessCat(n)||'other';if(!D.cats.some(c=>c.id===selC))selC=D.cats[0].id;
+     const o={id:t.id,d:$('#f-d').value||today(),a:Math.round(a*100)/100,c:selC,n,src:t.src||'manual',t:t.t||Date.now()};if(t.ph||t._img)o.ph=1;if(t._img)await IDB.put(t.id,t._img);
+     if(e)D.tx[D.tx.findIndex(x=>x.id===t.id)]=o;else D.tx.push(o);markActive();save();closeSheet();VM=o.d.slice(0,7)===curM()?null:o.d.slice(0,7);go('exp',true);toast(e?'✅ נשמר':`✅ נוספה הוצאה של ${fmt2(o.a)}`);};
+   const x=$('#f-x');if(x)x.onclick=()=>{if(!confirm('למחוק את ההוצאה?'))return;D.tx=D.tx.filter(z=>z.id!==t.id);IDB.del(t.id);save();closeSheet();render();toast('🗑️ נמחק');};});}
+/* photo → OCR (on the device) */
+function loadTess(){return new Promise((ok,no)=>{if(window.Tesseract)return ok(window.Tesseract);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=()=>ok(window.Tesseract);sc.onerror=()=>no(new Error('אין חיבור לקורא הקבלות'));document.head.appendChild(sc);});}
+function imgData(file,max,q){return new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',q));};im.onerror=no;im.src=fr.result;};fr.onerror=no;fr.readAsDataURL(file);});}
+function receiptParse(text){const L=String(text||'').split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);const nums=l=>(l.replace(/(\d),(\d{3})/g,'$1$2').match(/\d+[.,]\d{2}|\d+/g)||[]).map(v=>+v.replace(',','.')).filter(v=>v>0&&v<50000);
+  let total=null;for(const l of L){if(/סה["״']?כ|לתשלום|total|סכום|יתרה לתשלום|amount/i.test(l)){const n=nums(l);if(n.length){total=Math.max(...n);}}}
+  if(total===null){const all=L.flatMap(l=>(l.match(/\d+[.,]\d{2}/g)||[]).map(v=>+v.replace(',','.')));if(all.length)total=Math.max(...all.filter(v=>v<5000));}
+  const store=(L.find(l=>/[א-תA-Za-z]{3,}/.test(l)&&!/קבלה|חשבונית|תאריך|עוסק|טלפון|tel|www|\d{5,}/i.test(l))||'').slice(0,40);
+  const dm=String(text).match(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/);let d=null;if(dm){const y=+dm[3]<100?2000+ +dm[3]:+dm[3];if(+dm[2]>=1&&+dm[2]<=12&&+dm[1]>=1&&+dm[1]<=31)d=y+'-'+String(+dm[2]).padStart(2,'0')+'-'+String(+dm[1]).padStart(2,'0');}
+  return {total,store,d:d&&d<=today()?d:null};}
+async function fromPhoto(f){const id=uid();let img;try{img=await imgData(f,1100,.7);}catch(e){toast('⚠️ לא הצלחתי לפתוח את התמונה');return;}
+  const t={id,d:today(),a:'',c:'',n:'',_img:img,_st:'⏳ קורא את הקבלה בטלפון… (בפעם הראשונה זה לוקח קצת יותר)',src:'photo'};txForm(t);
+  try{const big=await imgData(f,1800,.9);const T=await loadTess();const w=await T.createWorker(['heb','eng']);const r=await w.recognize(big);await w.terminate();const p=receiptParse(r.data.text);
+    if(!$('#sheet.on')||!$('#f-a'))return;if(p.total&&!$('#f-a').value)$('#f-a').value=p.total;if(p.store&&!$('#f-n').value){$('#f-n').value=p.store;$('#f-n').dispatchEvent(new Event('change'));}if(p.d)$('#f-d').value=p.d;
+    $('#f-st').innerHTML=`<div class="status">${p.total?`✅ זיהיתי ${fmt2(p.total)}${p.store?' · '+esc(p.store):''}. כדאי לבדוק ולשמור`:'⚠️ לא מצאתי סכום בקבלה. אפשר להקליד, והתמונה תישמר'}</div>`;}
+  catch(e){const s=$('#f-st');if(s)s.innerHTML=`<div class="status">⚠️ ${esc(e.message||'הקריאה נכשלה')}. אפשר להקליד, והתמונה תישמר</div>`;}}
+/* voice */
+function parseSpoken(txt){const s=String(txt||'').replace(/,/g,'');const WORDS={'אחד':1,'שניים':2,'שתיים':2,'שלוש':3,'ארבע':4,'חמש':5,'שש':6,'שבע':7,'שמונה':8,'תשע':9,'עשר':10,'עשרים':20,'שלושים':30,'ארבעים':40,'חמישים':50,'שישים':60,'שבעים':70,'שמונים':80,'תשעים':90,'מאה':100,'מאתיים':200,'אלף':1000};
+  let a=null;const m=s.match(/\d+(?:\.\d+)?/);if(m)a=+m[0];else{let v=0;s.split(/\s+/).forEach(w=>{w=w.replace(/^ו/,'');if(WORDS[w])v+=WORDS[w];});if(v)a=v;}
+  const n=s.split(/\s+/).filter(w=>!WORDS[w.replace(/^ו/,'')]).join(' ').replace(/\d+(?:\.\d+)?/g,'').replace(/(שקלים|שקל|ש"ח|₪|על|ב-|בסך|הוצאתי|קניתי|שילמתי)/g,' ').replace(/\s+/g,' ').trim();return {a,n};}
+function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  sheet(`<h2>🎙️ הקלטה</h2><p class="sub">לוחצים ואומרים למשל: "קפה 18 שקל" או "דלק 250"</p><button class="mic" id="v-mic" aria-label="הקלטה">🎙️</button><div class="heard" id="v-h"></div>
+   <div id="v-fb" class="${SR?'hide':''}"><div class="note">ההקלטה הישירה לא זמינה בדפדפן הזה. לוחצים על השדה ועל 🎤 במקלדת של האייפון ומדברים:</div><input class="in" id="v-t" style="margin-top:10px" placeholder="קפה 18 שקל"><button class="btn" id="v-ok" style="margin-top:10px">המשך</button></div>`,()=>{
+   const done=txt=>{const p=parseSpoken(txt);txForm({id:uid(),d:today(),a:p.a||'',c:guessCat(p.n)||'',n:p.n,src:'voice',_st:p.a?`🎙️ שמעתי: "${esc(txt)}"`:`🎙️ שמעתי: "${esc(txt)}". לא הבנתי סכום, אפשר להקליד`});};
+   $('#v-ok').onclick=()=>{const v=$('#v-t').value.trim();if(v)done(v);};
+   if(!SR){$('#v-mic').classList.add('hide');return;}
+   const r=new SR();r.lang='he-IL';r.interimResults=true;r.maxAlternatives=1;let fin='';
+   r.onresult=e=>{let t='';for(const x of e.results)t+=x[0].transcript;$('#v-h').textContent=t;if(e.results[e.results.length-1].isFinal)fin=t;};
+   r.onend=()=>{$('#v-mic').classList.remove('on');const t=fin||$('#v-h').textContent;if(t)done(t);};
+   r.onerror=e=>{$('#v-mic').classList.remove('on');if(e.error==='not-allowed'||e.error==='service-not-allowed'){$('#v-fb').classList.remove('hide');$('#v-mic').classList.add('hide');}else toast('לא שמעתי, נסה שוב');};
+   $('#v-mic').onclick=()=>{if($('#v-mic').classList.contains('on')){r.stop();return;}fin='';$('#v-h').textContent='מקשיב…';$('#v-mic').classList.add('on');try{r.start();}catch(e){}};});}
+/* income */
+function addInc(x){const e=!!x;x=x||{id:uid(),d:today(),a:'',n:''};const ICS=[['💼','משכורת'],['🎓','מלגה'],['🔁','החזר'],['💸','העברה'],['🧑‍💻','עבודה צדדית'],['🎁','מתנה']];let ic=x.ic||'💼';
+  sheet(`<h2>${e?'עריכת הכנסה':'הכנסה חדשה'}</h2><div class="amtw"><i>₪</i><input class="amt" id="i-a" type="number" inputmode="decimal" placeholder="0" value="${x.a}" style="color:var(--inc)"></div>
+   <div class="cats">${ICS.map(([i,n])=>`<button class="cat ${i===ic?'on':''}" data-ic="${i}" data-nm="${n}"><span>${i}</span>${n}</button>`).join('')}</div>
+   <label class="f">פירוט<input class="in" id="i-n" maxlength="60" value="${esc(x.n)}" placeholder="לדוגמה: משכורת נובמבר"></label><label class="f">תאריך<input class="in" id="i-d" type="date" value="${x.d}"></label>
+   <div id="i-att"></div><button class="btn sec" id="i-attb" style="margin-top:12px">📎 צירוף תלוש (מצלמה, גלריה או קבצים)</button><input type="file" id="i-file" accept="image/*,application/pdf" hidden><div id="i-st"></div>
+   <button class="btn inc" id="i-s" style="margin-top:10px">${e?'שמירה':'הוספה'}</button>${e?'<button class="btn red" id="i-x" style="margin-top:8px">מחיקה</button>':''}`,s=>{
+   setTimeout(()=>{const f=$('#i-a');if(!e&&f)f.focus();},280);
+   s.querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{ic=b.dataset.ic;s.querySelectorAll('[data-ic]').forEach(z=>z.classList.toggle('on',z===b));if(!$('#i-n').value)$('#i-n').value=b.dataset.nm;});
+   let att=null,attDel=false;const showAtt=v=>{const b=$('#i-att');if(!v){b.innerHTML='';return;}b.innerHTML=`<div class="attw">${v.mime.startsWith('image/')?`<img class="photo" src="${v.data}" alt="תלוש">`:`<div class="pdf">📄 ${esc(v.name||'קובץ PDF')}</div>`}<div class="grid2" style="margin-top:6px"><button class="btn sec sm" id="i-open">🔍 פתיחה</button><button class="btn red sm" id="i-rm">הסרה</button></div></div>`;
+     $('#i-open').onclick=()=>openAtt(v);$('#i-rm').onclick=()=>{att=null;attDel=true;showAtt(null);$('#i-attb').textContent='📎 צירוף תלוש (מצלמה, גלריה או קבצים)';};$('#i-attb').textContent='🔁 החלפת הקובץ';};
+   if(x.att)IDB.get('att:'+x.id).then(v=>{if(v&&!att)showAtt(v);});
+   $('#i-attb').onclick=()=>$('#i-file').click();
+   $('#i-file').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{
+       if(f.type==='application/pdf'){if(f.size>8e6){toast('הקובץ גדול מדי (עד 8MB)');return;}att={mime:'application/pdf',name:f.name,data:await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f);})};showAtt(att);}
+       else{att={mime:'image/jpeg',name:f.name,data:await imgData(f,1700,.82)};showAtt(att);if(!$('#i-a').value)slipRead(f);}}catch(e){toast('⚠️ לא הצלחתי לצרף את הקובץ');}};
+   $('#i-s').onclick=async()=>{const a=+$('#i-a').value;if(!(a>0)){$('#i-a').focus();return;}const o={...x,a,ic,n:$('#i-n').value.trim(),d:$('#i-d').value||today()};
+     if(att){await IDB.put('att:'+x.id,att);o.att=1;}else if(attDel){await IDB.del('att:'+x.id);delete o.att;}
+     if(e)D.inc[D.inc.findIndex(z=>z.id===x.id)]=o;else D.inc.push(o);save();closeSheet();VM=o.d.slice(0,7)===curM()?null:o.d.slice(0,7);go('inc',true);toast('✅ נשמר');};
+   const del=$('#i-x');if(del)del.onclick=()=>{if(!confirm('למחוק את ההכנסה?'))return;D.inc=D.inc.filter(z=>z.id!==x.id);IDB.del('att:'+x.id);save();closeSheet();render();};});}
+function slipParse(text){const L=String(text||'').split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);const num=l=>(l.replace(/(\d),(\d{3})/g,'$1$2').match(/\d+(?:\.\d{1,2})?/g)||[]).map(Number).filter(v=>v>=50&&v<100000);
+  const pick=re=>{for(const l of L){if(re.test(l)){const n=num(l);if(n.length)return Math.max(...n);}}return null;};return {net:pick(/נטו\s*לתשלום|לתשלום\s*נטו|שכר\s*נטו|סה["״]?כ\s*נטו|נטו/),gross:pick(/ברוטו|סה["״]?כ\s*תשלומים/)};}
+async function slipRead(f){$('#i-st').innerHTML='<div class="status">⏳ קורא את התלוש בטלפון…</div>';try{const img=await imgData(f,1800,.9);const T=await loadTess();const w=await T.createWorker(['heb','eng']);const r=await w.recognize(img);await w.terminate();const p=slipParse(r.data.text);
+  if(!p.net){$('#i-st').innerHTML='<div class="status">⚠️ לא מצאתי "נטו לתשלום". אפשר להקליד</div>';return;}$('#i-a').value=p.net;$('#i-n').value='משכורת'+(p.gross?` (ברוטו ${fmt(p.gross)})`:'');$('#i-st').innerHTML=`<div class="status">✅ זיהיתי נטו ${fmt2(p.net)}. לבדוק ולשמור</div>`;}catch(e){$('#i-st').innerHTML=`<div class="status">⚠️ ${esc(e.message||'הקריאה נכשלה')}</div>`;}}
+function guessCat(m){const s=String(m||'').toLowerCase();if(!s)return '';const prev=D.tx.slice().reverse().find(t=>t.n&&t.n.toLowerCase()===s);if(prev)return prev.c;
+  const R=[[/wolt|וולט|תן ביס|10bis|משלוח/,'del'],[/שופרסל|רמי לוי|ויקטורי|יוחננוף|מגה|טיב טעם|אושר עד|מכולת|סופר|super|market|am:pm|ירקות|פירות/,'sup'],[/קפה|cafe|coffee|ארומה|מסעד|פיצה|בורגר|סושי|שווארמה|פלאפל|aroma|mcdonald|burger|ארוחה|קפטריה/,'rest'],[/פז|דלק|סונול|דור אלון|ten|yellow|חניה|pango|פנגו|רב.?קו|gett|uber|bolt|מונית|אוטובוס|רכבת/,'car'],[/netflix|spotify|apple\.com|google|youtube|disney|chatgpt|openai|claude|מנוי/,'subs'],[/סופר.?פארם|super.?pharm|פארם|רופא|מרפאה|תרופ/,'health'],[/zara|h&m|castro|amazon|aliexpress|ikea|shein|ksp|איקאה|בגד|נעלי/,'shop'],[/בר|בירה|סרט|קולנוע|הופעה|מסיבה/,'fun'],[/שכירות|חשמל|מים|ארנונה|גז|ועד/,'home']];
+  const B={sup:'market',rest:'cafe',del:'kiosk',car:'garage',shop:'mall',fun:'park',subs:'tower',health:'clinic',home:'house'};for(const [re,id] of R)if(re.test(s)){const c=D.cats.find(c=>c.id===id)||D.cats.find(c=>c.bld===B[id]);if(c)return c.id;}return '';}
+
+/* ========== INSIGHTS ========== */
+function monthStats(m=curM()){const T=txM(m),B=sum(flexCats().map(c=>({a:c.b}))),fixedB=sum(D.cats.filter(c=>c.fixed).map(c=>({a:c.b})));
+  const isCur=m===curM(),days=dim(m),day=isCur?new Date().getDate():days;const flexSpent=sum(T.filter(t=>!cat(t.c).fixed));
+  const left=B-flexSpent,daysLeft=Math.max(1,days-day+1),perDay=left/daysLeft;return {T,B,fixedB,spent:sum(T),flexSpent,left,days,day,daysLeft,perDay,inc:sum(incM(m))};}
+function catHealth(c,m=curM()){const s=monthStats(m),sp=sum(s.T.filter(t=>t.c===c.id));const exp=(+c.b||0)*s.day/s.days;const r=c.b>0?sp/Math.max(1,exp):(sp>0?9:0);return {sp,r,state:r<=1?'ok':r<=1.3?'warn':'bad',pct:c.b>0?Math.min(100,sp/c.b*100):(sp?100:0)};}
+function budCard(){const s=monthStats();return `<div class="card"><h3>📊 תקציב ${MN[new Date().getMonth()]}</h3><div class="kpi"><div><b>${fmt(s.B)}</b><span>תקציב</span></div><div><b>${fmt(s.flexSpent)}</b><span>הוצאת</span></div><div><b style="color:${s.left>=0?'var(--inc)':'var(--bad)'}">${fmt(s.left)}</b><span>נשאר</span></div></div>
+  <div class="note" style="margin-top:10px">${s.left>=0?`אפשר להוציא עד <b>${fmt(s.perDay)} ליום</b> עד סוף החודש.`:'עברת את התקציב הגמיש של החודש.'}${s.inc?` נכנסו החודש ${fmt(s.inc)}, כלומר ${s.inc-s.spent>=0?'נשארו':'חסרים'} ${fmt(Math.abs(s.inc-s.spent))}.`:''}</div></div>
+  <div class="card"><h3>לפי קטגוריה <small>לחיצה לעריכה</small></h3>${D.cats.map(c=>{const h=catHealth(c);return `<div class="li" onclick="catSheet('${c.id}')"><div class="ic">${c.ic}</div><div class="t"><b>${esc(c.n)}${c.fixed?' · קבועות':''}</b><div class="bar" style="margin-top:6px"><i class="${h.state==='ok'?'':h.state==='warn'?'w':'b'}" style="width:${h.pct}%"></i></div></div><div class="v">${fmt(h.sp)} <span class="muted">/ ${fmt(c.b)}</span></div></div>`;}).join('')}
+  <button class="btn sec" style="margin-top:12px" onclick="catSheet()">＋ קטגוריה חדשה</button></div>`;}
+function catSheet(id){const e=!!id;const c=e?{...cat(id)}:{id:'c'+uid(),ic:'🏷️',n:'',b:0};const ICS=['🏷️','🛒','🍽️','☕','🛵','🚗','⛽','🛍️','🎉','📱','🏠','💊','🎓','🐶','✈️','🏋️','🎮','💇','🎁','🚬'];
+  sheet(`<h2>${e?esc(c.ic+' '+c.n):'קטגוריה חדשה'}</h2><div class="chips">${ICS.map(i=>`<button class="emo ${i===c.ic?'on':''}" data-i="${i}" style="width:42px;height:42px;font-size:20px">${i}</button>`).join('')}</div>
+   <label class="f">שם<input class="in" id="c-n" maxlength="30" value="${esc(c.n)}"></label><label class="f">תקציב חודשי (₪)<input class="in" id="c-b" type="number" inputmode="numeric" value="${c.b}"></label>
+   <label class="row" style="margin-top:12px;font-size:14px"><span class="sw"><input type="checkbox" id="c-f" ${c.fixed?'checked':''}><i></i></span>הוצאה קבועה (שכירות, חשבונות)</label>
+   <label class="row" style="margin-top:10px;font-size:14px"><span class="sw"><input type="checkbox" id="c-h" ${c.habit?'checked':''}><i></i></span>הרגל שרוצים לצמצם (מכונת הזמן)</label>
+   <button class="btn" id="c-s" style="margin-top:16px">שמירה</button>${e?'<button class="btn red" id="c-x" style="margin-top:8px">מחיקת קטגוריה</button>':''}`,s=>{
+   let ic=c.ic;s.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ic=b.dataset.i;s.querySelectorAll('[data-i]').forEach(x=>x.classList.toggle('on',x===b));});
+   $('#c-s').onclick=()=>{const n=$('#c-n').value.trim();if(!n){$('#c-n').focus();return;}const o={...c,ic,n,b:Math.max(0,+$('#c-b').value||0),fixed:$('#c-f').checked?1:0,habit:$('#c-h').checked?1:0};
+     if(e)D.cats[D.cats.findIndex(x=>x.id===c.id)]=o;else{const free=BLD.find(b=>['market','cafe','garage','mall','park','tower','clinic','kiosk','shed','house'].includes(b.k)&&!D.cats.some(x=>x.bld===b.k));if(free)o.bld=free.k;D.cats.push(o);}save();closeSheet();render();toast('✅ נשמר');};
+   const x=$('#c-x');if(x)x.onclick=()=>{const n=D.tx.filter(t=>t.c===c.id).length;if(!confirm(n?`ל-${c.n} יש ${n} הוצאות. הן יעברו ל"אחר". למחוק?`:`למחוק את ${c.n}?`))return;
+     let other=D.cats.find(z=>z.id==='other');if(!other){other={id:'other',ic:'🎁',n:'אחר',b:0};D.cats.push(other);}D.tx.forEach(t=>{if(t.c===c.id)t.c='other';});D.cats=D.cats.filter(z=>z.id!==c.id);save();closeSheet();render();};});}
+function goGoals(){INS='goals';go('ins');}
+function goalsCard(){return `<div class="card"><h3>🎯 יעדי חיסכון <small>כל ₪10 = נקודה בעיר</small></h3>${D.goals.map(g=>{const sv=sum(g.saved),p=g.a?Math.min(100,sv/g.a*100):0;return `<div class="li" data-g="${g.id}"><div class="ic">${g.ic}</div><div class="t"><b>${esc(g.n)}</b><div class="bar" style="margin-top:6px"><i style="width:${p}%;background:#f59e0b"></i></div></div><div class="v">${fmt(sv)} <span class="muted">/ ${fmt(g.a)}</span></div></div>`;}).join('')||'<p class="muted small">אין יעדים.</p>'}
+  <button class="btn sec" style="margin-top:12px" id="g-add">＋ יעד חדש</button></div>`;}
+function bindGoals(){$$('[data-g]').forEach(r=>r.onclick=()=>goalSheet(D.goals.find(g=>g.id===r.dataset.g)));$('#g-add').onclick=()=>goalSheet();}
+function goalSheet(g){const e=!!g;g=g||{id:uid(),ic:'🎯',n:'',a:'',saved:[]};const sv=sum(g.saved);
+  sheet(`<h2>${e?g.ic+' '+esc(g.n):'יעד חיסכון חדש'}</h2>${e?`<div class="kpi"><div><b>${fmt(sv)}</b><span>נחסך</span></div><div><b>${fmt(g.a)}</b><span>יעד</span></div><div><b>${fmt(Math.max(0,g.a-sv))}</b><span>חסר</span></div></div>
+   <div class="row" style="margin-top:12px"><input class="in" id="gd-a" type="number" inputmode="decimal" placeholder="₪ להפקיד"><button class="btn sm inc" id="gd-s">💰 הפקדה</button></div>
+   ${g.saved.length?`<details style="margin-top:10px"><summary class="small muted">היסטוריה (${g.saved.length})</summary>${g.saved.map((p,i)=>`<div class="row small" style="padding:5px 0">${dd(p.d)} · ${fmt2(p.a)}<span class="sp"></span><button class="chip" data-ud="${i}" style="padding:3px 9px">✕</button></div>`).join('')}</details>`:''}`:''}
+   <label class="f">שם<input class="in" id="g-n" maxlength="40" value="${esc(g.n)}" placeholder="חופשה, מחשב, קרן חירום"></label><label class="f">סכום היעד (₪)<input class="in" id="g-a" type="number" inputmode="numeric" value="${g.a}"></label>
+   <button class="btn" id="g-s" style="margin-top:14px">שמירה</button>${e?'<button class="btn red" id="g-x" style="margin-top:8px">מחיקת יעד</button>':''}`,s=>{
+   const ds=$('#gd-s');if(ds)ds.onclick=()=>{const a=+$('#gd-a').value;if(!(a>0))return;g.saved.push({d:today(),a});save();closeSheet();render();toast(`💰 הופקדו ${fmt2(a)} · +${Math.floor(a/10)} נק׳ לעיר`);};
+   s.querySelectorAll('[data-ud]').forEach(b=>b.onclick=()=>{g.saved.splice(+b.dataset.ud,1);save();goalSheet(g);});
+   $('#g-s').onclick=()=>{const n=$('#g-n').value.trim(),a=+$('#g-a').value;if(!n||!(a>0)){toast('צריך שם וסכום');return;}const o={...g,n,a};if(e)D.goals[D.goals.findIndex(x=>x.id===g.id)]=o;else D.goals.push(o);save();closeSheet();render();};
+   const x=$('#g-x');if(x)x.onclick=()=>{if(!confirm('למחוק את היעד?'))return;D.goals=D.goals.filter(z=>z.id!==g.id);save();closeSheet();render();};});}
+const LV=[0,35,80,135,200,275,360,455,560,675,800,935,1080,1235,1400];
+function cityCalc(){const out={log:[],pts:0,streak:0};const start=D.profile.created;const td=today();const act=new Set(D.act||[]);
+  let d=new Date(start+'T12:00:00');const end=new Date(td+'T12:00:00');let run=0,n=0;
+  while(d<end&&n<800){const ds=ymd(d),m=ds.slice(0,7);const B=sum(flexCats().map(c=>({a:c.b})))/dim(m);
+    const sp=sum(D.tx.filter(t=>t.d===ds&&!cat(t.c).fixed));const r=B?sp/B:0;let g=0,why='';
+    if(!act.has(ds)&&!D.tx.some(t=>t.d===ds)){g=0;why='לא נפתחה האפליקציה ולא נרשמו הוצאות';run=0;}
+    else if(r<=.5){g=15;why='פחות מחצי מהתקציב היומי';run++;}else if(r<=1){g=10;why='מתחת לתקציב היומי';run++;}else if(r<=2){g=-6;why='מעל התקציב היומי';run=0;}else{g=-12;why='יותר מפי 2 מהתקציב היומי';run=0;}
+    out.pts+=g;out.log.push({d:ds,g,why,sp});d.setDate(d.getDate()+1);n++;}
+  out.streak=run;const sb=Math.min(run,14)*2;out.pts+=sb;out.streakBonus=sb;
+  const saved=D.goals.reduce((s,g)=>s+sum(g.saved),0);out.savePts=Math.floor(saved/10);out.pts+=out.savePts;out.saved=saved;
+  const delN=D.tx.filter(t=>t.c==='del'&&t.d>=ymd(new Date(Date.now()-30*864e5))).length;out.delPen=delN*5;out.pts-=out.delPen;
+  out.pts=Math.max(0,out.pts);let lvl=1;while(lvl<LV.length&&out.pts>=LV[lvl])lvl++;out.lvl=lvl;
+  out.next=lvl<LV.length?LV[lvl]:null;out.into=out.pts-LV[lvl-1];out.need=out.next?out.next-out.pts:0;out.pct=out.next?Math.round(out.into/(out.next-LV[lvl-1])*100):100;
+  const last7=out.log.slice(-7).filter(x=>x.g!==0);const good=last7.filter(x=>x.g>0).length;out.mood=!last7.length?'part':good>=last7.length*.8?'sun':good>=last7.length*.5?'part':good>=last7.length*.25?'cloud':'rain';
+  const tdSp=sum(D.tx.filter(t=>t.d===td&&!cat(t.c).fixed)),tdB=sum(flexCats().map(c=>({a:c.b})))/dim(curM());out.today={sp:tdSp,b:tdB};return out;}
+
+/* ================= CITY ================= */
+const BLD=[{k:'house',n:'הבית שלך',w:28,h:28,c:'#f59e0b',roof:1},{k:'tree',n:'עץ',tree:1},{k:'market',n:'המכולת',w:32,h:24,c:'#10b981',aw:1},
+ {k:'cafe',n:'בית הקפה',w:28,h:26,c:'#f472b6',aw:1},{k:'bank',n:'הבנק שלך',w:30,h:40,c:'#94a3b8',bank:1},{k:'garage',n:'המוסך',w:34,h:24,c:'#64748b',gar:1},
+ {k:'park',n:'הפארק',tree:3},{k:'mall',n:'הקניון',w:38,h:44,c:'#a78bfa'},{k:'tower',n:'מגדל התקשורת',w:16,h:86,c:'#38bdf8',ant:1},
+ {k:'clinic',n:'המרפאה',w:30,h:34,c:'#f8fafc',cross:1},{k:'kiosk',n:'הקיוסק',w:20,h:18,c:'#fb923c',aw:1},{k:'shed',n:'המחסן',w:24,h:20,c:'#a16207',roof:1},
+ {k:'tower2',n:'גורד שחקים',w:24,h:98,c:'#818cf8'},{k:'light',n:'המגדלור',w:14,h:70,c:'#ef4444',spire:1},{k:'pool',n:'בריכת הגלים',pool:1}];
+const bldCat=b=>D.cats.find(c=>c.bld===b.k)||null;
+let CITY=null;
+function citySVG(C){const W=360,H=200,G=156,hr=new Date().getHours(),night=hr>=19||hr<6,dusk=(hr>=17&&hr<19)||(hr>=6&&hr<7);
+  const slots=[];let x=84;BLD.forEach(b=>{const w=b.tree?(b.tree===3?34:14):b.pool?46:b.w;slots.push([x,w]);x+=w+7;});
+  const li=Math.min(C.lvl,BLD.length-1),endX=slots[li][0]+Math.max(slots[li][1],34)+6,sc=Math.min(1,(W-88)/(endX-84));
+  const vw=Math.max(210,Math.min(W,84+(endX-84)*sc+22)),vh=vw*H/W,vy=H-vh;
+  const sky=night?['#0b1026','#1e2a5a']:dusk?['#fb923c','#fde68a']:C.mood==='rain'?['#64748b','#94a3b8']:C.mood==='cloud'?['#93c5fd','#cbd5e1']:['#38bdf8','#bae6fd'];
+  let o=`<svg viewBox="0 ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" class="city-svg" role="img" aria-label="העיר שלך, רמה ${C.lvl}"><defs><linearGradient id="csky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#csky)" data-k="sky"/>`;
+  if(night){for(let i=0;i<18;i++)o+=`<circle cx="${(i*53)%W}" cy="${vy+6+(i*29)%Math.max(30,vh-80)}" r="${i%3?.8:1.3}" fill="#fff" class="c-twk" style="animation-delay:${(i%7)*.4}s"/>`;o+=`<g data-k="sky"><circle cx="38" cy="${vy+24}" r="11" fill="#fef9c3"/><circle cx="43" cy="${vy+20}" r="10" fill="${sky[0]}"/></g>`;}
+  else if(C.mood==='sun'||C.mood==='part')o+=`<g data-k="sky"><circle cx="38" cy="${vy+26}" r="20" fill="#fde047" opacity=".25"/><circle cx="38" cy="${vy+26}" r="13" fill="#fde047"/></g>`;
+  const nc=C.mood==='sun'?1:C.mood==='part'?2:4,cc=C.mood==='rain'?'#475569':'#fff';
+  for(let i=0;i<nc;i++)o+=`<g class="c-cloud" style="animation-duration:${36+i*11}s;animation-delay:-${i*9}s" data-k="sky"><g transform="translate(${-60+i*30},${vy+10+i*11})" fill="${cc}" opacity=".9"><ellipse cx="30" cy="12" rx="22" ry="10"/><ellipse cx="46" cy="8" rx="14" ry="9"/><ellipse cx="16" cy="10" rx="12" ry="8"/></g></g>`;
+  o+=`<g data-k="sea"><rect x="0" y="${G-14}" width="72" height="60" fill="#0ea5e9"/><path class="c-wave" d="M-20 ${G-14} q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0" stroke="#e0f2fe" stroke-width="2" fill="none"/></g>`;
+  o+=`<rect x="0" y="${G}" width="${W}" height="${H-G}" fill="#a3e635"/><rect x="64" y="${G-2}" width="14" height="${H-G+2}" fill="#fde68a"/><rect x="0" y="${G+16}" width="${W}" height="12" fill="#475569"/>`;
+  for(let k=4;k<W;k+=22)o+=`<rect x="${k}" y="${G+21}" width="10" height="2" fill="#f8fafc"/>`;
+  o+=`<g transform="translate(84,${G}) scale(${sc.toFixed(3)}) translate(-84,${-G})">`;const seen=D.city.seen||0;
+  for(let i=0;i<C.lvl&&i<BLD.length;i++){const b=BLD[i],[bx,bw]=slots[i],cc2=bldCat(b),hs=cc2?catHealth(cc2).state:'ok',isNew=i>=seen&&seen>0;
+    const cls='c-b'+(isNew?' c-new':''),st=isNew?` style="animation-delay:${(i-seen)*.35}s"`:'';o+=`<g class="${cls}"${st} data-k="b${i}">`;
+    if(b.tree){const n=b.tree;for(let k=0;k<n;k++){const tx=bx+7+k*10;o+=`<rect x="${tx-1.5}" y="${G-10}" width="3" height="10" fill="#92400e"/><circle cx="${tx}" cy="${G-14}" r="${7-k%2}" fill="${hs==='bad'?'#a3a35a':k%2?'#16a34a':'#22c55e'}"/>`;}if(b.tree===3)o+=`<rect x="${bx}" y="${G-3}" width="${bw}" height="3" fill="#86efac"/>`;}
+    else if(b.pool)o+=`<rect x="${bx}" y="${G-10}" width="46" height="10" rx="3" fill="#0284c7"/><path class="c-wave" d="M${bx-6} ${G-6} q5 -3 10 0 t10 0 t10 0 t10 0 t10 0" stroke="#bae6fd" stroke-width="1.5" fill="none"/>`;
+    else{const by=G-b.h,col=hs==='bad'?'#94a3b8':b.c;o+=`<rect x="${bx}" y="${by}" width="${bw}" height="${b.h}" fill="${col}" stroke="${b.c==='#f8fafc'?'#cbd5e1':'none'}" rx="1.5"/>`;
+      if(b.roof)o+=`<path d="M${bx-3} ${by} L${bx+bw/2} ${by-12} L${bx+bw+3} ${by} Z" fill="${hs==='bad'?'#64748b':'#b91c1c'}"/>`;
+      if(b.spire)o+=`<circle cx="${bx+bw/2}" cy="${by-4}" r="4" fill="#fde047" class="c-twk"/>`;
+      if(b.ant)o+=`<line x1="${bx+bw/2}" y1="${by}" x2="${bx+bw/2}" y2="${by-14}" stroke="#334155" stroke-width="1.5"/><circle cx="${bx+bw/2}" cy="${by-15}" r="2" fill="#ef4444" class="c-twk"/>`;
+      if(b.aw)o+=`<rect x="${bx-2}" y="${by+5}" width="${bw+4}" height="4" fill="#fff" opacity=".9"/>`;
+      if(b.cross)o+=`<rect x="${bx+bw/2-5}" y="${by+5}" width="10" height="3" fill="#ef4444"/><rect x="${bx+bw/2-1.5}" y="${by+1.5}" width="3" height="10" fill="#ef4444"/>`;
+      if(b.bank){const g=D.goals.reduce((s,x)=>s+(+x.a||0),0),sv=CITY.saved||0,fh=Math.round(Math.min(1,g?sv/g:0)*(b.h-10));o+=`<path d="M${bx-3} ${by} L${bx+bw/2} ${by-10} L${bx+bw+3} ${by} Z" fill="#475569"/>${[6,14,22].map(px=>`<rect x="${bx+px}" y="${by+4}" width="3" height="${b.h-12}" fill="#e2e8f0"/>`).join('')}<rect x="${bx+2}" y="${G-fh-2}" width="${bw-4}" height="${fh}" fill="#fbbf24" opacity=".85"/>`;}
+      else if(!b.gar)for(let wy=by+(b.aw?13:6);wy<G-9;wy+=9)for(let wx=bx+4;wx<bx+bw-4;wx+=7){const lit=night&&hs!=='bad'?((wx*7+wy*3+i)%5<3):false;o+=`<rect x="${wx}" y="${wy}" width="4" height="5" fill="${lit?'#fde047':night||hs==='bad'?'#334155':'#e0f2fe'}"/>`;}
+      if(b.gar)o+=`<rect x="${bx+5}" y="${by+8}" width="${bw-10}" height="${b.h-8}" fill="#cbd5e1"/>${[12,16,20].map(py=>`<line x1="${bx+5}" y1="${by+py}" x2="${bx+bw-5}" y2="${by+py}" stroke="#94a3b8"/>`).join('')}`;
+      else if(!b.bank)o+=`<rect x="${bx+bw/2-3}" y="${G-8}" width="6" height="8" fill="#334155"/>`;
+      if(cc2&&hs==='ok')o+=`<line x1="${bx+bw-3}" y1="${by}" x2="${bx+bw-3}" y2="${by-10}" stroke="#334155"/><path class="c-flag" d="M${bx+bw-3} ${by-10} l8 2.5 l-8 2.5 Z" fill="#22c55e"/>`;
+      if(hs==='bad')o+=`<g><line x1="${bx-2}" y1="${by+2}" x2="${bx+bw+2}" y2="${G}" stroke="#f59e0b" stroke-width="1.2"/><line x1="${bx+bw+2}" y1="${by+2}" x2="${bx-2}" y2="${G}" stroke="#f59e0b" stroke-width="1.2"/><circle cx="${bx+bw/2}" cy="${by-7}" r="5" fill="#dc2626" class="c-warn"/><text x="${bx+bw/2}" y="${by-4.6}" font-size="7" text-anchor="middle" fill="#fff" font-weight="900">!</text></g>`;
+      else if(hs==='warn')o+=`<circle cx="${bx+bw/2}" cy="${by-6}" r="3.4" fill="#f59e0b"/>`;}
+    o+=`<rect x="${bx-2}" y="${G-(b.h||16)-16}" width="${bw+4}" height="${(b.h||16)+18}" fill="transparent"/></g>`;}
+  if(C.lvl<BLD.length){const [nx,nw]=slots[C.lvl],hh=Math.max(6,Math.round(C.pct/100*40));
+    o+=`<g data-k="site"><rect x="${nx}" y="${G-hh}" width="${Math.max(18,Math.min(nw,30))}" height="${hh}" fill="rgba(245,158,11,.15)" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="3 2"/><line x1="${nx+4}" y1="${G}" x2="${nx+4}" y2="${G-58}" stroke="#eab308" stroke-width="2"/><line x1="${nx-10}" y1="${G-56}" x2="${nx+34}" y2="${G-56}" stroke="#eab308" stroke-width="2"/><line x1="${nx+28}" y1="${G-56}" x2="${nx+28}" y2="${G-40}" stroke="#334155" stroke-width=".8" class="c-hook"/><rect x="${nx+25}" y="${G-40}" width="6" height="4" fill="#ef4444" class="c-hook"/><rect x="${nx-12}" y="${G-60}" width="50" height="62" fill="transparent"/></g>`;}
+  o+='</g>';
+  o+=`<g data-k="me"><animateTransform attributeName="transform" type="translate" values="${vw-12} 0;90 0;${vw-12} 0" keyTimes="0;.5;1" dur="${Math.round(vw/11)}s" repeatCount="indefinite"/><text x="0" y="${G-1}" font-size="15" text-anchor="middle">${esc(D.profile.emoji)}</text><rect x="-10" y="${G-18}" width="20" height="20" fill="transparent"/></g>`;
+  o+=`<g><animateTransform attributeName="transform" type="translate" values="-20 0;${vw+10} 0" dur="${(vw/40).toFixed(1)}s" repeatCount="indefinite"/><rect x="0" y="${G+17}" width="16" height="6" rx="2" fill="#ef4444"/><rect x="3" y="${G+14}" width="9" height="4" rx="1.5" fill="#fca5a5"/><circle cx="4" cy="${G+23}" r="1.8" fill="#111"/><circle cx="12" cy="${G+23}" r="1.8" fill="#111"/></g>`;
+  o+=`<g class="c-surf" data-k="sea"><rect x="22" y="${G-17}" width="12" height="2" rx="1" fill="#f97316"/><circle cx="28" cy="${G-22}" r="2" fill="#fcd34d"/><line x1="28" y1="${G-20}" x2="28" y2="${G-17}" stroke="#111" stroke-width="1.4"/></g>`;
+  if(C.mood==='rain')for(let i=0;i<36;i++)o+=`<line x1="${(i*37)%W}" y1="${vy}" x2="${(i*37)%W-3}" y2="${vy+8}" stroke="#cbd5e1" class="c-rain" style="animation-delay:${(i%10)*.09}s;pointer-events:none"/>`;
+  return o+'</svg>';}
+function cityCard(){CITY=cityCalc();const C=CITY;const nb=BLD[C.lvl];
+  const moodT={sun:'☀️ שבוע מצוין',part:'⛅ שבוע בסדר',cloud:'☁️ השבוע קצת מעל',rain:'🌧️ השבוע הרבה מעל'}[C.mood];
+  const bad=D.cats.filter(c=>BLD.slice(0,C.lvl).some(b=>b.k===c.bld)&&catHealth(c).state==='bad');
+  const html=`<div class="card"><h3>🏙️ העיר של ${esc(D.profile.name)} <small>רמה ${C.lvl}/${BLD.length} · ${C.pts} נק׳</small></h3>
+    <div id="city-box">${citySVG(C)}</div>
+    <div class="legend"><span><i style="background:#22c55e"></i>דגל ירוק = הקטגוריה בתקציב</span><span><i style="background:#dc2626"></i>! = חרגת, הבניין בשיפוץ</span><span>👆 לוחצים על כל דבר בעיר</span></div>
+    <div class="row" style="margin-top:10px;font-size:13.5px"><b>${moodT}</b>${C.streak>1?`<span class="chip" style="padding:3px 9px;font-size:12px;background:#fff7ed;border-color:#fed7aa;color:#c2410c">🔥 ${C.streak} ימים ברצף</span>`:''}</div>
+    ${nb?`<div class="row small" style="margin-top:8px"><span>🏗️ הבא: <b>${nb.n}</b></span><span class="sp"></span><span class="muted">עוד ${C.need} נק׳</span></div><div class="bar" style="margin-top:5px"><i style="width:${C.pct}%;background:linear-gradient(90deg,#f59e0b,#fbbf24)"></i></div>`:'<div class="note" style="margin-top:8px">🏆 העיר הושלמה!</div>'}
+    ${bad.length?`<div class="warnbox" style="margin-top:10px">🚧 בשיפוץ: ${bad.map(c=>c.ic+' '+esc(c.n)).join(' · ')}. לחץ על הבניין כדי לראות מה עושים.</div>`:''}
+    <button class="btn sec" id="city-how" style="margin-top:10px">❓ איך העיר נבנית</button></div>`;
+  return html;}
+function cityBind(){const box=$('#city-box');if(!box)return;box.onclick=e=>{const g=e.target.closest('[data-k]');if(!g)return;cityTap(g.dataset.k);};const h=$('#city-how');if(h)h.onclick=cityHow;
+  if(CITY&&CITY.lvl>(D.city.seen||0)){if(D.city.seen>0)setTimeout(()=>toast(`🏗️ נבנה בעיר: ${BLD[CITY.lvl-1].n}!`),800);D.city.seen=CITY.lvl;save();}}
+function cityTap(k){const C=CITY;
+  if(k==='site'){const nb=BLD[C.lvl];const tdOk=C.today.sp<=C.today.b;sheet(`<h2>🏗️ בבנייה: ${nb.n}</h2><p class="muted">חסרות ${C.need} נקודות (${C.pct}% מוכן).</p>
+      <div class="note">איך משלימים מהר:<br>• יום שנגמר מתחת לתקציב היומי (${fmt(C.today.b)}): <b>+10</b>, ומתחת לחצי: <b>+15</b><br>• ${Math.ceil(C.need/10)} ימים טובים ברצף מספיקים${C.streak?`, ויש לך כבר רצף של ${C.streak}`:''}<br>• כל ₪10 שמפקידים ליעד חיסכון: <b>+1</b></div>
+      <p class="small" style="margin-top:10px">היום: הוצאת ${fmt(C.today.sp)} מתוך ${fmt(C.today.b)}. ${tdOk?'✅ אם תסיים ככה, בחצות תקבל נקודות':'⚠️ כבר מעל התקציב היומי. מחר יום חדש'}</p>
+      <button class="btn" onclick="closeSheet();goGoals()">💰 להפקיד ליעד</button>`);return;}
+  if(k==='sky'){const L=C.log.slice(-7);sheet(`<h2>${{sun:'☀️',part:'⛅',cloud:'☁️',rain:'🌧️'}[C.mood]} מזג האוויר בעיר</h2><p class="muted">נקבע לפי 7 הימים האחרונים: כמה מהם נגמרו מתחת לתקציב היומי.</p>
+      ${L.length?L.map(x=>`<div class="li" style="cursor:default"><div class="ic">${x.g>0?'☀️':x.g<0?'🌧️':'·'}</div><div class="t"><b>${dd(x.d)} · ${fmt(x.sp)}</b><span>${x.why}</span></div><div class="v" style="color:${x.g>0?'var(--ok)':x.g<0?'var(--bad)':'var(--mut)'}">${x.g>0?'+':''}${x.g}</div></div>`).join(''):'<p class="muted">עוד אין ימים שנסגרו. מחר בבוקר יופיע כאן היום הראשון.</p>'}`);return;}
+  if(k==='sea'){sheet(`<h2>🏄 החוף</h2><p>הגולש מייצג את הזמן החופשי שלך. ככל שהעיר גדלה מגיעים לחוף עוד דברים, ובסוף נבנית בריכת גלים.</p><div class="note">טיפ: יעד חיסכון לחופשה או לציוד גלישה ב"עתיד" ← יעדים. כל ₪10 שנחסכים מוסיפים נקודה לעיר.</div>`);return;}
+  if(k==='me'){const s=monthStats();sheet(`<h2>${esc(D.profile.emoji)} ${esc(D.profile.name)}</h2><div class="kpi"><div><b>${fmt(Math.max(0,s.perDay))}</b><span>אפשר להוציא היום</span></div><div><b>${C.streak}</b><span>ימים ברצף</span></div><div><b>${fmt(C.saved)}</b><span>נחסך ליעדים</span></div></div>
+      <div class="note" style="margin-top:10px">${tip()}</div><button class="btn sec" style="margin-top:10px" onclick="closeSheet();go('set');profileSheet()">✏️ עריכת פרופיל</button>`);return;}
+  if(k[0]==='b'){const i=+k.slice(1),b=BLD[i],c=bldCat(b);
+    if(b.k==='bank'){const tot=D.goals.reduce((s,g)=>s+(+g.a||0),0);sheet(`<h2>🏦 ${b.n}</h2><p class="muted">הזהב בבנק עולה ככל שמתקרבים ליעדי החיסכון.</p><div class="kpi"><div><b>${fmt(C.saved)}</b><span>נחסך</span></div><div><b>${fmt(tot)}</b><span>יעדים</span></div><div><b>+${C.savePts}</b><span>נק׳ לעיר</span></div></div><button class="btn" style="margin-top:12px" onclick="closeSheet();goGoals()">🎯 ליעדים</button>`);return;}
+    if(!c){sheet(`<h2>${b.n}</h2><p>בניין שנבנה ברמה ${i+1} כפרס על נקודות. הוא לא קשור לקטגוריה, אז הוא תמיד תקין.</p>`);return;}
+    const h=catHealth(c),s=monthStats(),exp=c.b*s.day/s.days;
+    const st={ok:['✅ תקין','בתקציב לפי הקצב של החודש. הדגל הירוק מתנופף'],warn:['🟠 קרוב לגבול','קצת מעל הקצב. עוד כמה ימים זהירים והוא חוזר לירוק'],bad:['🚧 בשיפוץ','חרגת מהקצב של הקטגוריה הזו. הבניין אפור והאורות כבויים עד שתחזור לקצב']}[h.state];
+    const left=c.b-h.sp,perDay=left/Math.max(1,s.daysLeft);
+    sheet(`<h2>${c.ic} ${b.n} · ${esc(c.n)}</h2><p><b>${st[0]}</b> · ${st[1]}</p>
+      <div class="kpi"><div><b>${fmt(h.sp)}</b><span>הוצאת החודש</span></div><div><b>${fmt(exp)}</b><span>הקצב עד היום</span></div><div><b>${fmt(c.b)}</b><span>תקציב חודשי</span></div></div>
+      <div class="bar" style="margin-top:10px"><i class="${h.state==='ok'?'':h.state==='warn'?'w':'b'}" style="width:${h.pct}%"></i></div>
+      <div class="note" style="margin-top:10px">${left>=0?`נשארו ${fmt(left)}, כלומר בערך <b>${fmt(perDay)} ליום</b> עד סוף החודש.`:`חרגת ב-${fmt(-left)}. כדי שהבניין יחזור לתקן, לא להוציא כאן כמה ימים, או להגדיל את התקציב אם הוא לא מציאותי.`}</div>
+      <div class="grid2" style="margin-top:10px"><button class="btn" onclick="closeSheet();addTx(null,'${c.id}')">＋ הוצאה כאן</button><button class="btn sec" onclick="closeSheet();catSheet('${c.id}')">✏️ תקציב</button></div>`);}}
+function cityHow(){const C=CITY;sheet(`<h2>❓ איך העיר נבנית</h2>
+  <p><b>נקודות → בניינים חדשים.</b> כל יום שנסגר מקבל ניקוד לפי ההוצאות הגמישות שלך (בלי הוצאות קבועות כמו שכירות):</p>
+  <ul style="line-height:1.8;font-size:14px;margin:0;padding-inline-start:18px"><li>מתחת לחצי מהתקציב היומי: <b>+15</b></li><li>מתחת לתקציב היומי: <b>+10</b></li><li>מעל התקציב: <b>−6</b> · מעל פי 2: <b>−12</b></li><li>רצף ימים טובים: <b>+2</b> לכל יום (עד 14)</li><li>כל ₪10 שהופקדו ליעד חיסכון: <b>+1</b></li><li>משלוח אוכל ב-30 הימים האחרונים: <b>−5</b> כל אחד</li><li>יום בלי פתיחה ובלי הוצאות לא נספר, כדי שלא יקבלו נקודות על שכחה</li></ul>
+  <p style="margin-top:10px"><b>הבניינים חיים.</b> רוב הבניינים מחוברים לקטגוריה (המכולת לסופר, בית הקפה למסעדות, המוסך לרכב…). אם הקטגוריה בקצב, יש דגל ירוק ואורות בלילה. אם חרגת, הבניין נכנס לשיפוץ עם סימן אדום, וחוזר ברגע שחוזרים לקצב.</p>
+  <p><b>מזג האוויר</b> לפי 7 הימים האחרונים. <b>הבנק</b> מתמלא בזהב לפי החיסכון.</p>
+  <div class="kpi" style="margin-top:8px"><div><b>${C.pts}</b><span>נקודות</span></div><div><b>${C.lvl}/${BLD.length}</b><span>רמה</span></div><div><b>${C.streak}</b><span>רצף</span></div></div>`);}
+function cityIntro(){sheet(`<h2>🏗️ העיר שלך מוכנה</h2><p>יש בה כרגע בית אחד. כל יום שתסיים מתחת לתקציב היומי יוסיף נקודות, ובכל רמה נבנה בניין חדש.</p><div class="note">כדי שזה יעבוד: רושמים הוצאות (כפתור ＋), או מחברים Apple Pay ב"הגדרות", ואז זה נרשם לבד.</div><button class="btn" style="margin-top:12px" onclick="closeSheet()">יאללה</button>`);}
+function tip(){const s=monthStats(),C=CITY||cityCalc();const bad=D.cats.find(c=>catHealth(c).state==='bad');
+  if(!D.tx.length)return '👋 עוד אין הוצאות. רושמים כל הוצאה עם ＋, או מחברים Apple Pay כדי שזה יקרה לבד.';
+  if(bad)return `🚧 ${bad.ic} ${esc(bad.n)} מעל הקצב. כמה ימים בלי הוצאה שם יחזירו את הבניין לירוק.`;
+  if(C.today.sp>C.today.b)return '⚠️ היום כבר מעל התקציב היומי. מחר יום חדש, והעיר סולחת.';
+  return `✅ אפשר להוציא היום עד ${fmt(Math.max(0,s.perDay))} ולהישאר בקצב.`;}
+
+
+function tmHabits(){const from=ymd(new Date(Date.now()-90*864e5)),days=Math.max(1,Math.min(90,Math.round((Date.now()-new Date(D.profile.created+'T00:00:00'))/864e5)));
+  const H=D.cats.filter(c=>c.habit).map(c=>{const sp=sum(D.tx.filter(t=>t.c===c.id&&t.d>=from));const m=days>=21?sp/days*30.4:Math.max(sp/days*30.4,c.b);return {id:c.id,ic:c.ic,n:c.n,m:Math.round(m),est:days<21};});
+  (D.tm.custom||[]).forEach(x=>H.push({...x,custom:1}));return H.filter(h=>h.m>0);}
+const fv=(pm,y,ret)=>{const n=Math.round(y*12),r=ret/100/12;return r?pm*((Math.pow(1+r,n)-1)/r):pm*n;};
+function tmCard(){const st=D.tm,H=tmHabits();const on=st.on||H.map(h=>h.id);const sel=H.filter(h=>on.includes(h.id));const pm=sum(sel.map(h=>({a:h.m}))),sv=pm*st.cut/100;
+  const spent=pm*12*st.y,f=fv(sv,st.y,st.ret);const pts=[];for(let k=0;k<=st.y;k++)pts.push([k,fv(sv,k,st.ret),sv*12*k]);const mx=Math.max(1,...pts.map(p=>p[1]));
+  const X=k=>8+k/st.y*284,Y=v=>92-v/mx*80,line=i=>pts.map((p,j)=>(j?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[i]).toFixed(1)).join(' ');
+  return `<div class="card"><h3>⏳ מכונת זמן להרגלים <small>מבוסס על ההוצאות שלך</small></h3>
+   <label class="f">⏩ קפיצה קדימה: <span id="tm-yv">${st.y}</span> שנים<input type="range" id="tm-y" min="1" max="30" value="${st.y}"></label>
+   <label class="f">✂️ לחתוך <span id="tm-cv">${st.cut}%</span> מההרגלים המסומנים<input type="range" id="tm-c" min="10" max="100" step="5" value="${st.cut}"></label>
+   <div class="tm-big"><div><span>בקצב הנוכחי יוצאים</span><b style="color:var(--bad)">${fmt(spent)}</b><small>ב-${st.y} שנה</small></div><div><span>אם חותכים ${st.cut}% ומשקיעים</span><b style="color:var(--ok)">${fmt(f)}</b><small>${fmt(sv)} בחודש</small></div></div>
+   <svg viewBox="0 0 300 100" style="width:100%;margin-top:8px"><path d="${line(1)} L${X(st.y)} 92 L8 92 Z" fill="#bbf7d0" opacity=".6"/><path d="${line(1)}" stroke="#16a34a" stroke-width="2.4" fill="none"/><path d="${line(2)}" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" fill="none"/><text x="8" y="99" font-size="7" fill="#64748b">היום</text><text x="292" y="99" font-size="7" fill="#64748b" text-anchor="end">עוד ${st.y} שנה</text></svg>
+   ${H.length?H.map(h=>`<label class="li" style="cursor:pointer"><input type="checkbox" data-th="${h.id}" ${on.includes(h.id)?'checked':''} style="accent-color:var(--ok);width:20px;height:20px"><div class="ic">${h.ic}</div><div class="t"><b>${esc(h.n)}</b><span>${fmt(h.m)} בחודש${h.est?' (לפי התקציב, עד שיצטברו נתונים)':''}</span></div><div class="v small" style="color:var(--ok)">${fmt(fv(h.m*st.cut/100,st.y,st.ret))}</div>${h.custom?`<button class="chip" data-tx2="${h.id}" style="padding:3px 8px">✕</button>`:''}</label>`).join(''):'<p class="muted small">סמן קטגוריות כ"הרגל" בתקציב, או הוסף הרגל כאן.</p>'}
+   <div class="row" style="margin-top:8px"><input class="in" id="tm-nn" placeholder="הרגל משלך (למשל סיגריות)"><input class="in" id="tm-na" type="number" inputmode="decimal" placeholder="₪/שבוע" style="max-width:96px"><button class="btn sm" id="tm-add">＋</button></div>
+   <details style="margin-top:10px"><summary class="small muted">הנחות החישוב</summary><p class="small muted">תשואה שנתית משוערת <input id="tm-r" type="number" step=".5" min="0" max="12" value="${st.ret}" style="width:56px">%. הפקדה חודשית קבועה וריבית דריבית, בלי מס, אינפלציה ודמי ניהול. הערכה להמחשה בלבד, לא ייעוץ השקעות.</p></details></div>`;}
+function bindTm(){const st=D.tm;const y=$('#tm-y'),c=$('#tm-c');y.oninput=()=>$('#tm-yv').textContent=y.value;c.oninput=()=>$('#tm-cv').textContent=c.value+'%';
+  y.onchange=()=>{st.y=+y.value;save();render();};c.onchange=()=>{st.cut=+c.value;save();render();};$('#tm-r').onchange=e=>{st.ret=Math.max(0,Math.min(12,+e.target.value||0));save();render();};
+  $$('[data-th]').forEach(i=>i.onchange=()=>{const H=tmHabits();const L=new Set(st.on||H.map(h=>h.id));i.checked?L.add(i.dataset.th):L.delete(i.dataset.th);st.on=[...L];save();render();});
+  $$('[data-tx2]').forEach(b=>b.onclick=e=>{e.preventDefault();st.custom=st.custom.filter(x=>x.id!==b.dataset.tx2);save();render();});
+  $('#tm-add').onclick=()=>{const n=$('#tm-nn').value.trim(),a=+$('#tm-na').value;if(!n||!(a>0)){toast('צריך שם וסכום לשבוע',1);return;}const id='h'+uid();st.custom.push({id,ic:'⭐',n,m:Math.round(a*52/12)});if(st.on)st.on.push(id);save();render();};}
+
+
+/* calendar */
+function icsParse(txt){const U=txt.replace(/\r?\n[ \t]/g,'');const ev=[];let cur=null;
+  const dt=(v,p)=>{if(!v)return null;const m=v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/);if(!m)return null;if(!m[4])return {d:`${m[1]}-${m[2]}-${m[3]}`,all:true};
+    const dte=m[7]?new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])):new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);return {d:ymd(dte),tm:String(dte.getHours()).padStart(2,'0')+':'+String(dte.getMinutes()).padStart(2,'0'),all:false};};
+  U.split(/\r?\n/).forEach(l=>{if(l==='BEGIN:VEVENT')cur={};else if(l==='END:VEVENT'){if(cur&&cur.s)ev.push(cur);cur=null;}else if(cur){const i=l.indexOf(':');if(i<0)return;const k=l.slice(0,i).split(';')[0],v=l.slice(i+1);
+    if(k==='DTSTART')cur.s=dt(v);if(k==='DTEND')cur.e=dt(v);if(k==='SUMMARY')cur.t=v.replace(/\\,/g,',').replace(/\\n/g,' ').slice(0,80);if(k==='RRULE')cur.rr=v;}});
+  const from=curM()+'-01',to=ymd(new Date(Date.now()+14*864e5));const out=[];
+  ev.forEach(e=>{if(e.rr&&/FREQ=WEEKLY/.test(e.rr)&&e.s.d<from){const base=new Date(e.s.d+'T12:00:00');let d=new Date(from+'T12:00:00');while(d.getDay()!==base.getDay())d.setDate(d.getDate()+1);
+      const until=(e.rr.match(/UNTIL=(\d{8})/)||[])[1];for(;ymd(d)<=to;d.setDate(d.getDate()+7)){if(until&&ymd(d).replace(/-/g,'')>until)break;out.push({d:ymd(d),tm:e.s.tm||'',te:(e.e&&e.e.tm)||'',t:e.t||''});}}
+    else if(e.s.d>=from&&e.s.d<=to)out.push({d:e.s.d,tm:e.s.tm||'',te:(e.e&&e.e.tm)||'',t:e.t||''});});
+  return out.sort((a,b)=>(a.d+a.tm).localeCompare(b.d+b.tm)).slice(0,120);}
+async function calPull(force){const c=D.cal;if(!c.url)return;if(!force&&Date.now()-(c.t||0)<30*60e3)return;
+  try{const r=await fetch('/api/ics?url='+encodeURIComponent(c.url),{cache:'no-store'});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('HTTP '+r.status));}
+    c.ev=icsParse(await r.text());c.t=Date.now();c.err='';save();if(PAGE==='home')render();}catch(e){c.err=String(e.message||e);save();}}
+
+async function calPull(force){if(D.gas)return gasPull(force);const c=D.cal;if(!c.url||!API)return;if(!force&&Date.now()-(c.t||0)<30*60e3)return;
+  try{const r=await fetch(API+'/api/ics?url='+encodeURIComponent(c.url),{cache:'no-store'});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('HTTP '+r.status));}
+    c.ev=icsParse(await r.text());c.t=Date.now();c.err='';save();if(PAGE==='ins')render();}catch(e){c.err=String(e.message||e);save();}}
+function calMatch(e){return (D.cal.rules||[]).find(r=>r.kw&&e.t.includes(r.kw));}
+function calCard(){const c=D.cal;if(!c.url&&!D.gas)return `<div class="card"><h3>📅 השבוע הקרוב</h3><p class="muted small">מחברים יומן ב"הגדרות" ← יומן, ורואים כאן אילו הכנסות והוצאות צפויות השבוע.</p><button class="btn sec" onclick="go('set');calSheet()">לחיבור יומן</button></div>`;
+  const ev=(c.ev||[]).filter(e=>e.d>=today()&&e.d<=ymd(new Date(Date.now()+6*864e5)));let inc=0,exp=0;
+  const rows=ev.map(e=>{const r=ruleFor(e);const val=r?evValue(e,r).v:0;if(r){if(r.type==='inc')inc+=val;else exp+=val;}return `<div class="li" style="cursor:default"><div class="ic">${r?(r.type==='inc'?'💼':'💸'):'📅'}</div><div class="t"><b>${esc(e.t||'אירוע')}</b><span>${dayName(e.d)}${e.tm?' · '+e.tm:''}</span></div>${r?`<div class="v" style="color:${r.type==='inc'?'var(--inc)':'var(--bad)'}">${r.type==='inc'?'+':'−'}${fmt(val)}</div>`:''}</div>`;}).join('');
+  return `<div class="card"><h3>📅 השבוע הקרוב <small>${c.err?'⚠️ '+esc(c.err):''}</small></h3>${(inc||exp)?`<div class="kpi" style="grid-template-columns:1fr 1fr;margin-bottom:8px"><div><b style="color:var(--inc)">+${fmt(inc)}</b><span>הכנסות צפויות</span></div><div><b style="color:var(--bad)">${fmt(exp)}</b><span>הוצאות צפויות</span></div></div>`:''}${rows||'<p class="muted small">אין אירועים ב-7 הימים הקרובים.</p>'}</div>`;}
+
+/* ========== SERVER: Apple Pay / Claude inbox ========== */
+const inboxUrl=()=>API?API+'/api/inbox?u='+D.profile.token:'';
+function amt(v){const t=String(v||'');const m=t.replace(/[^\d.,-]/g,'').replace(/,(?=\d{3}(\D|$))/g,'').replace(',','.').match(/\d+(\.\d+)?/);return {a:m?+m[0]:NaN,usd:/\$|USD/i.test(t)};}
+async function inboxPull(){if(!API)return;try{const r=await fetch(inboxUrl()+'&t='+Date.now(),{cache:'no-store'});const j=await r.json();if(!j.ok||!j.items||!j.items.length)return;
+    D.seen=D.seen||[];let n=0;const done=[];
+    j.items.forEach(it=>{done.push(it.id);if(D.seen.includes(it.id))return;const x=amt(it.a);if(!(x.a>0))return;const d=ymd(new Date(it.t||Date.now()));const src=it.s==='claude'?'claude':'applepay';
+      const m=String(it.m||'');const kind=/^הכנסה[:：]?/.test(m);
+      if(kind){D.inc.push({id:uid(),d,a:x.a,ic:'💰',n:m.replace(/^הכנסה[:：]?\s*/,'')||'הכנסה'});}
+      else D.tx.push({id:uid(),d,a:x.a,c:guessCat(m)||'other',n:(m||'Apple Pay')+(x.usd?' ($)':''),src,t:it.t||Date.now()});D.seen.push(it.id);n++;});
+    D.seen=D.seen.slice(-500);D.ap={n:((D.ap||{}).n||0)+n,t:Date.now()};save();if(done.length)fetch(inboxUrl()+'&ids='+done.join(','),{method:'DELETE'}).catch(()=>{});
+    if(n){toast(`📲 נוספו ${n} רשומות אוטומטית`);render();}}catch(e){}}
+
+function addTx(t,c){txForm(t,c?{c}:null);}
+/* ========== ATTACHMENTS ========== */
+function openAtt(v){if(!v)return;if(v.mime.startsWith('image/')){const o=document.createElement('div');o.id='viewer';o.innerHTML=`<img src="${v.data}" alt=""><button aria-label="סגירה">✕</button>`;o.onclick=()=>o.remove();document.body.appendChild(o);return;}
+  fetch(v.data).then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(b);const w=window.open(u,'_blank');if(!w)location.href=u;}).catch(()=>toast('לא הצלחתי לפתוח'));}
+
+/* ========== WORK INCOME FROM THE CALENDAR ========== */
+const hm=t=>{const [h,m]=String(t||'0:0').split(':').map(Number);return h*60+(m||0);};
+function ruleFor(e){return (D.cal.rules||[]).find(r=>{if(!r.kw||!String(e.t||'').includes(r.kw))return false;const wd=new Date(e.d+'T12:00:00').getDay();
+  if(r.days&&r.days.length&&!r.days.includes(wd))return false;if(r.before&&e.tm&&hm(e.tm)>=hm(r.before))return false;if(r.after&&e.tm&&hm(e.tm)<hm(r.after))return false;return true;});}
+function evValue(e,r){if(r.mode==='hour'){let h=(e.tm&&e.te&&hm(e.te)>hm(e.tm))?(hm(e.te)-hm(e.tm))/60:(+r.hrs||4);return {h,v:h*(+r.a||0)};}return {h:0,v:+r.a||0};}
+function workCalc(m=curM()){const ev=(D.cal.ev||[]).filter(e=>e.d.startsWith(m));const by={};let done=0,next=0;const td=today();const L=[];
+  ev.forEach(e=>{const r=ruleFor(e);if(!r||r.type!=='inc')return;const x=evValue(e,r);const k=r.label||r.kw;by[k]=by[k]||{n:k,cnt:0,h:0,v:0,lag:r.lag};by[k].cnt++;by[k].h+=x.h;by[k].v+=x.v;
+    if(e.d<=td)done+=x.v;else next+=x.v;L.push({...e,r,...x});});
+  return {by:Object.values(by),done,next,tot:done+next,L};}
+function workCard(){if(vm()!==curM())return '';const W=workCalc();if(!W.L.length)return '';const lag=W.by.some(b=>b.lag);const nm=MN[(new Date().getMonth()+1)%12];
+  return `<div class="work" id="wk-c"><div class="l">💼 שכר שמצטבר ב${MN[new Date().getMonth()]} לפי היומן</div><div class="v">~${fmt(W.tot)}</div>
+   <div class="s">עבדת עד היום על ~${fmt(W.done)} · צפוי עוד ~${fmt(W.next)}${lag?` · ייכנס ב${nm}`:''} · לחיצה לפירוט</div></div>`;}
+function workSheet(){const W=workCalc();sheet(`<h2>💼 שכר שמצטבר החודש</h2><p class="sub">חישוב לפי האירועים ביומן והחוקים שהגדרת. זו הערכה, לא ודאי עד שהתלוש מגיע.</p>
+  <div class="kpi"><div><b>${fmt(W.done)}</b><span>כבר עבדת</span></div><div><b>${fmt(W.next)}</b><span>צפוי עוד</span></div><div><b>${fmt(W.tot)}</b><span>סה״כ</span></div></div>
+  ${W.by.map(b=>`<div class="li" style="cursor:default"><div class="ic">💼</div><div class="t"><b>${esc(b.n)}</b><span>${b.cnt} ${b.h?`משמרות · ${Math.round(b.h*10)/10} שעות`:'ימים'}${b.lag?' · משולם בחודש הבא':''}</span></div><div class="v" style="color:var(--inc)">${fmt(b.v)}</div></div>`).join('')}
+  <details style="margin-top:10px"><summary class="small muted">כל האירועים (${W.L.length})</summary>${W.L.map(e=>`<div class="row small" style="padding:5px 0"><span>${dayName(e.d)}${e.tm?' · '+e.tm+(e.te?'–'+e.te:''):''} · ${esc(e.r.label||e.r.kw)}</span><span class="sp"></span><b>${fmt(e.v)}</b>${e.d<=today()?' ✓':''}</div>`).join('')}</details>
+  <button class="btn sec" style="margin-top:12px" onclick="closeSheet();go('set');calSheet()">⚙️ תעריפים וחוקים</button>`);}
+
+/* ========== PERSONAL APPS SCRIPT FEED (calendar keywords + Apple Pay inbox) ========== */
+function gasLines(txt){const out=[];String(txt||'').split(/\n/).forEach(l=>{const p=l.split('|');if(p.length<2||!/^\d{4}-\d{2}-\d{2}/.test(p[0]))return;const all=/yes/i.test(p[3]||'');
+  const sd=p[0].slice(0,10),ed=p[1].slice(0,10);if(all&&ed>sd){let d=new Date(sd+'T12:00:00');const end=new Date(ed+'T12:00:00');end.setDate(end.getDate()-1);while(d<=end){out.push({d:ymd(d),tm:'',te:'',t:p[2]||''});d.setDate(d.getDate()+1);}return;}
+  out.push({d:sd,tm:all?'':p[0].slice(11,16),te:all?'':p[1].slice(11,16),t:p[2]||''});});return out.sort((a,b)=>(a.d+a.tm).localeCompare(b.d+b.tm));}
+async function gasPull(force){const g=D.gas;if(!g)return;if(!force&&Date.now()-(D.cal.t||0)<20*60e3)return;
+  try{const r=await fetch(g+(g.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});const j=await r.json();if(!j||j.error)throw new Error(j&&j.error||'feed');
+    if(typeof j.lines==='string'){D.cal.ev=gasLines(j.lines);D.cal.t=Date.now();D.cal.err='';}
+    let n=0;D.seen=D.seen||[];(j.inbox||[]).forEach(it=>{if(!it||!it.id||D.seen.includes('g'+it.id))return;D.seen.push('g'+it.id);const x=amt(it.a);if(!(x.a>0))return;
+      D.tx.push({id:uid(),d:ymd(new Date(it.t||Date.now())),a:x.a,c:guessCat(it.m)||'other',n:it.m||'Apple Pay',src:'applepay',t:it.t||Date.now()});n++;});
+    D.seen=D.seen.slice(-600);save();if(n)toast(`📲 נוספו ${n} תשלומי Apple Pay`);if(n||PAGE==='inc'||PAGE==='ins')render();}catch(e){D.cal.err=String(e.message||e);save();}}
+
+/* ========== IMPORT FROM THE PREVIOUS APP (same site) ========== */
+function oldExport(){try{const j=JSON.parse(localStorage.getItem('kesef-export-v1')||'null');return j&&Array.isArray(j.tx)?j:null;}catch(e){return null;}}
+const BLDMAP=[[/סופר|מכולת/,'market'],[/מסעד|קפה|בילוי/,'cafe'],[/משלוח/,'kiosk'],[/רכב|תחבורה/,'garage'],[/קניות/,'mall'],[/מנוי|דיגיטל/,'tower'],[/בריאות|פארם/,'clinic'],[/בית|שותפ|שכירות/,'house'],[/גלישה|בריכ/,'pool']];
+function importOld(x){const key=t=>t.d+'|'+Math.round(t.a*100)+'|'+(t.n||'');
+  if(!D){D={v:2,profile:{name:x.name||'אני',emoji:'🏄',income:0,payday:0,created:(x.month||curM())+'-01',token:tok()},cats:[],tx:[],inc:[],goals:[{id:uid(),ic:'🎯',n:'קרן חירום',a:3000,saved:[]}],cal:{url:'',rules:[],ev:[],t:0},tm:{y:20,cut:50,ret:5,on:null,custom:[]},city:{seen:0},act:[today()]};}
+  const idOf={};(x.cats||[]).forEach((c,i)=>{let ex=D.cats.find(z=>z.n===c.k);if(!ex){ex={id:'o'+i,ic:c.ic||'🏷️',n:c.k,b:+c.b||0};const bm=BLDMAP.find(([re])=>re.test(c.k));if(bm&&!D.cats.some(z=>z.bld===bm[1]))ex.bld=bm[1];
+      if(/בית|שותפ|ביטוח|חשבונות|לימודים/.test(c.k))ex.fixed=1;if(/מסעד|משלוח|קניות|מנוי|בילוי/.test(c.k))ex.habit=1;D.cats.push(ex);}idOf[c.k]=ex.id;});
+  if(!D.cats.some(c=>c.id==='other'))D.cats.push({id:'other',ic:'🎁',n:'אחר',b:0,bld:'shed'});
+  const haveT=new Set(D.tx.map(key)),haveI=new Set(D.inc.map(key));let nt=0,ni=0;
+  (x.tx||[]).forEach(t=>{if(!(t.a>0))return;const o={id:uid(),d:t.d,a:Math.round(t.a*100)/100,c:idOf[t.c]||'other',n:t.n||'',src:t.src==='wallet'?'applepay':'import',t:Date.now()};if(haveT.has(key(o)))return;haveT.add(key(o));D.tx.push(o);nt++;});
+  (x.inc||[]).forEach(t=>{if(!(t.a>0))return;const o={id:uid(),d:t.d,a:t.a,ic:'💰',n:t.n||'הכנסה'};if(haveI.has(key(o)))return;haveI.add(key(o));D.inc.push(o);ni++;});
+  D.imported=Date.now();save();return {nt,ni};}
+/* private extras (payslips, calendar rules) kept encrypted in the user's own private repo; read with the same keys the old app already holds */
+async function seedPull(){let tk=null,pw=null;try{tk=localStorage.getItem('sync-tok');pw=sessionStorage.getItem('pwa-s')||localStorage.getItem('pwa-k');}catch(e){}if(!tk||!pw)return 0;
+  try{const r=await fetch('https://api.github.com/repos/lior58525852-dot/kesef/contents/sync/v2/seed.json?ref=main',{cache:'no-store',headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github.raw'}});if(!r.ok)return 0;const o=await r.json();
+    const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('kesef-sync-v1'),iterations:200000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+    const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));const S=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(o.iv)},k,b(o.ct))));
+    let n=0;for(const x of S.inc||[]){if(D.inc.some(z=>z.id===x.id))continue;if(x.att){await IDB.put('att:'+x.id,x.att);}D.inc.push({id:x.id,d:x.d,a:x.a,ic:x.ic||'💼',n:x.n,att:x.att?1:undefined});n++;}
+    if(S.rules&&!(D.cal.rules||[]).length)D.cal.rules=S.rules;if(S.gas&&!D.gas)D.gas=S.gas;if(S.emoji)D.profile.emoji=S.emoji;D.seeded=S.v||1;save();return n;}catch(e){return 0;}}
+
+/* ========== SETTINGS ========== */
+function setHtml(){const ap=D.ap||{};return `<div class="ptop"><div class="t">הגדרות</div></div>
+ <div class="card"><div class="li" onclick="profileSheet()"><div class="ic" style="font-size:26px">${esc(D.profile.emoji)}</div><div class="t"><b>${esc(D.profile.name)}</b><span>עריכת פרופיל</span></div><div class="v muted">›</div></div></div>
+ <div class="card"><h3>הוספה אוטומטית</h3>
+  <div class="li" data-cn="ap"><div class="ic">📲</div><div class="t"><b>Apple Pay</b><span>${D.gas?'✅ מחובר דרך הקיצור באייפון':ap.n?`${ap.n} נוספו לבד`:'כל תשלום בטלפון נרשם לבד'}</span></div><div class="v muted">›</div></div>
+  <div class="li" data-cn="claude"><div class="ic">🤖</div><div class="t"><b>הוספה דרך Claude</b><span>"תוסיף הוצאה של 40 על קפה"</span></div><div class="v muted">›</div></div>
+  <div class="li" data-cn="cal"><div class="ic">📅</div><div class="t"><b>יומן ותעריפי עבודה</b><span>${D.gas||D.cal.url?'מחובר · '+(D.cal.rules||[]).length+' חוקים':'שכר שמצטבר לפי היומן'}</span></div><div class="v muted">›</div></div></div>
+ ${oldExport()?`<div class="card"><div class="li" data-cn="old"><div class="ic">📥</div><div class="t"><b>עדכון מהאפליקציה הקודמת</b><span>מוסיף הוצאות והכנסות שעוד לא נמצאות כאן</span></div><div class="v muted">›</div></div></div>`:''}
+ <div class="card"><h3>הנתונים שלי</h3>
+  <div class="li" data-cn="csv"><div class="ic">📊</div><div class="t"><b>ייצוא ל-Excel / Sheets</b><span>קובץ CSV</span></div><div class="v muted">›</div></div>
+  <div class="li" data-cn="week"><div class="ic">📤</div><div class="t"><b>שליחת סיכום שבועי</b><span>וואטסאפ, מייל</span></div><div class="v muted">›</div></div>
+  <div class="li" data-cn="bak"><div class="ic">💾</div><div class="t"><b>גיבוי ושחזור</b><span>מעבר לטלפון אחר</span></div><div class="v muted">›</div></div></div>
+ <div class="card"><h3>🔒 פרטיות</h3><p class="small muted" style="margin:0;line-height:1.7">כל הנתונים והתמונות נשמרים רק בטלפון. השרת מחזיק רק רשומות שנשלחו מ-Apple Pay או מ-Claude עד שהאפליקציה מושכת אותן, ואז מוחק. קבלות ותלושים נקראים בטלפון עצמו.</p></div>
+ <p class="small muted" style="text-align:center">עיר הכסף · גרסה 2.0</p>`;}
+function bindSet(){$$('[data-cn]').forEach(r=>r.onclick=()=>({ap:apSheet,claude:claudeSheet,cal:calSheet,csv:csvExport,week:weekShare,bak:bakSheet,old:async()=>{const x=oldExport();const r=importOld(x);const n=await seedPull();toast(`📥 נוספו ${r.nt} הוצאות ו-${r.ni+n} הכנסות`);render();}})[r.dataset.cn]());}
+function needApi(){sheet(`<h2>🚀 בקרוב</h2><p>החיבור הזה צריך את השרת של האפליקציה, והוא יופעל בגרסה שעולה לאוויר. כל השאר עובד כבר עכשיו.</p><button class="btn" onclick="closeSheet()">הבנתי</button>`);}
+function apSheet(){if(D.gas)return sheet(`<h2>📲 Apple Pay</h2><p>✅ מחובר. האוטומציה באייפון שולחת כל תשלום לסקריפט הפרטי שלך, והאפליקציה מושכת משם בכל פתיחה.</p><button class="btn" onclick="closeSheet()">סגירה</button>`);if(!API)return needApi();sheet(`<h2>📲 Apple Pay אוטומטי</h2><p class="sub">כל תשלום ב-Apple Pay נרשם לבד, עם שם העסק וקטגוריה.</p>
+  <ol class="steps"><li>אפליקציית <b>קיצורי דרך</b> ← <b>אוטומציה</b> ← ＋ ← <b>Wallet</b></li><li>לבחור את כל הכרטיסים ← <b>הפעל מיד</b> ← <b>אוטומציה ריקה חדשה</b></li>
+   <li>פעולה <b>קבלת התוכן של URL</b> ← להדביק את הכתובת שלמטה</li><li>בחץ שליד הכתובת: שיטה <b>POST</b> · גוף <b>JSON</b></li><li>שני שדות טקסט: <code>a</code> = <b>סכום</b> · <code>m</code> = <b>סוחר</b></li></ol>
+  <code class="url">${esc(inboxUrl())}</code><div class="grid2" style="margin-top:10px"><button class="btn sm" id="ap-copy">📋 העתקה</button><button class="btn sec sm" id="ap-test">🧪 בדיקה</button></div>
+  <div class="warnbox" style="margin-top:12px">🔑 הכתובת אישית ומזהה רק אותך. לא לשתף.</div>`,()=>{
+  $('#ap-copy').onclick=()=>copy(inboxUrl());
+  $('#ap-test').onclick=async()=>{const b=$('#ap-test');b.textContent='⏳';try{const r=await fetch(inboxUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:'1',m:'בדיקה'})});const j=await r.json();if(!j.ok)throw 0;await inboxPull();b.textContent='✅ עובד';}catch(e){b.textContent='❌ לא עבד';}};});}
+function claudeSkill(){return `---
+name: money-city-add
+description: Use when the user tells Claude about an expense or income to log in their "עיר הכסף" app (e.g. "הוצאתי 40 על קפה", "נכנסה משכורת 6000").
+---
+Log the user's expense or income into the עיר הכסף app by opening this URL with the web fetch tool (GET), filling a and m:
+${inboxUrl()}&s=claude&a=<amount number>&m=<URL-encoded short description>
+- Expense: m = what it was (e.g. "קפה ארומה").
+- Income: m starts with "הכנסה: " (e.g. "הכנסה: משכורת").
+- One fetch per item. A reply containing "ok":true means it was saved; the app picks it up the next time it opens.
+- Confirm to the user in Hebrew in one short line. Never share this URL with anyone.`;}
+function claudeSheet(){if(!API)return needApi();sheet(`<h2>🤖 הוספה דרך Claude</h2><p class="sub">אומרים ל-Claude (בכתב או בקול): "הוצאתי 40 על קפה" או "נכנסה משכורת 6,000", והוא מוסיף את זה לאפליקציה.</p>
+  <ol class="steps"><li>מעתיקים את ה-skill שלמטה</li><li>ב-Claude: <b>הגדרות ← Skills ← יצירת skill</b>, ומדביקים</li><li>זהו. מעכשיו אפשר פשוט להגיד לו</li></ol>
+  <code class="url" style="max-height:180px;overflow:auto">${esc(claudeSkill())}</code><button class="btn" id="cs-copy" style="margin-top:10px">📋 העתקת ה-skill</button>
+  <div class="warnbox" style="margin-top:12px">🔑 ה-skill כולל את הכתובת האישית שלך. לא לשתף אותו.</div>`,()=>{$('#cs-copy').onclick=()=>copy(claudeSkill());});}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('📋 הועתק');}catch(e){toast('לא הצלחתי להעתיק. לסמן ולהעתיק ידנית');}}
+function calSheet(){const c=D.cal;if(!API&&!D.gas)return needApi();const DN=['א','ב','ג','ד','ה','ו','ש'];
+  sheet(`<h2>📅 יומן ותעריפים</h2><p class="sub">${D.gas?'✅ היומן שלך מחובר דרך הסקריפט הפרטי בגוגל.':'מדביקים את הקישור הפרטי של היומן (iCal).'} החוקים קובעים אילו אירועים הם עבודה ולפי כמה, וכך נבנה "שכר שמצטבר" בהכנסות.</p>
+  ${D.gas?'':`<details class="small"><summary><b>איפה מוצאים את הקישור?</b></summary><p><b>Google:</b> calendar.google.com ← ⚙️ ← בוחרים יומן ← "כתובת סודית בפורמט iCal".<br><b>iCloud:</b> לוח שנה ← ⓘ ליד היומן ← יומן ציבורי ← שיתוף קישור.</p></details><label class="f">קישור iCal<input class="in" id="cl-u" dir="ltr" value="${esc(c.url)}" placeholder="https://calendar.google.com/…/basic.ics"></label>`}
+  <div class="row" style="margin-top:14px"><b>חוקים</b><span class="sp"></span><button class="chip" id="cl-add">＋ חוק</button></div>
+  ${(c.rules||[]).map((r,i)=>`<div class="li" data-ri="${i}"><div class="ic">${r.type==='inc'?'💼':'💸'}</div><div class="t"><b>${esc(r.label||r.kw)}</b><span>"${esc(r.kw)}" · ${fmt(r.a)} ${r.mode==='hour'?'לשעה':'לאירוע'}${r.days&&r.days.length?' · ימים '+r.days.map(d=>DN[d]).join(','):''}${r.before?' · לפני '+r.before:''}${r.lag?' · משולם בחודש הבא':''}</span></div><div class="v muted">›</div></div>`).join('')||'<p class="muted small">אין חוקים. לדוגמה: "משמרת" = ₪50 לשעה.</p>'}
+  <button class="btn" id="cl-s" style="margin-top:14px">שמירה ורענון</button>${c.url&&!D.gas?'<button class="btn red" id="cl-x" style="margin-top:8px">ניתוק</button>':''}`,s=>{
+  const u=()=>{const e=$('#cl-u');if(e)c.url=e.value.trim();};
+  $('#cl-add').onclick=()=>{u();c.rules=c.rules||[];c.rules.push({kw:'',type:'inc',mode:'event',a:0});save();ruleSheet(c.rules.length-1);};
+  s.querySelectorAll('[data-ri]').forEach(b=>b.onclick=()=>{u();save();ruleSheet(+b.dataset.ri);});
+  $('#cl-s').onclick=async()=>{u();save();toast('⏳ מרענן את היומן…');await calPull(true);if(D.cal.err)toast('⚠️ '+D.cal.err);else{toast(`✅ ${D.cal.ev.length} אירועים`);closeSheet();render();}};
+  const x=$('#cl-x');if(x)x.onclick=()=>{D.cal={url:'',rules:c.rules,ev:[],t:0};save();closeSheet();};});}
+function ruleSheet(i){const c=D.cal,r={...c.rules[i]};const DN=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];r.days=r.days||[];
+  sheet(`<h2>חוק ביומן</h2><label class="f">מילה בכותרת האירוע<input class="in" id="r-k" value="${esc(r.kw)}" placeholder="למשל: משמרת, גלישה"></label><label class="f">שם להצגה<input class="in" id="r-l" value="${esc(r.label||'')}" placeholder="למשל: הדרכת גלישה"></label>
+   <div class="grid2"><label class="f">סוג<select class="in" id="r-t"><option value="inc"${r.type==='inc'?' selected':''}>הכנסה</option><option value="exp"${r.type==='exp'?' selected':''}>הוצאה</option></select></label><label class="f">לפי<select class="in" id="r-m"><option value="event"${r.mode!=='hour'?' selected':''}>לאירוע</option><option value="hour"${r.mode==='hour'?' selected':''}>לשעה</option></select></label></div>
+   <label class="f">סכום (₪)<input class="in" id="r-a" type="number" inputmode="decimal" value="${r.a||''}"></label>
+   <label class="f">רק בימים (ריק = כל יום)</label><div class="chips" style="margin-top:6px">${DN.map((d,k)=>`<button class="chip ${r.days.includes(k)?'on':''}" data-d="${k}" style="${r.days.includes(k)?'background:var(--acc);color:#fff;border-color:var(--acc)':''}">${d}</button>`).join('')}</div>
+   <div class="grid2"><label class="f">רק אם מתחיל לפני<input class="in" id="r-b" type="time" value="${esc(r.before||'')}"></label><label class="f">שעות אם לא כתוב<input class="in" id="r-h" type="number" inputmode="decimal" value="${r.hrs||4}"></label></div>
+   <label class="row" style="margin-top:12px;font-size:14px"><span class="sw"><input type="checkbox" id="r-g" ${r.lag?'checked':''}><i></i></span>התשלום נכנס בחודש הבא</label>
+   <button class="btn" id="r-s" style="margin-top:16px">שמירה</button><button class="btn red" id="r-x" style="margin-top:8px">מחיקת החוק</button>`,s=>{
+   s.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const k=+b.dataset.d;r.days=r.days.includes(k)?r.days.filter(z=>z!==k):[...r.days,k];const on=r.days.includes(k);b.style.cssText=on?'background:var(--acc);color:#fff;border-color:var(--acc)':'';});
+   $('#r-s').onclick=()=>{const kw=$('#r-k').value.trim();if(!kw){$('#r-k').focus();return;}c.rules[i]={kw,label:$('#r-l').value.trim(),type:$('#r-t').value,mode:$('#r-m').value,a:+$('#r-a').value||0,days:r.days.sort(),before:$('#r-b').value||'',hrs:+$('#r-h').value||4,lag:$('#r-g').checked?1:0};save();calSheet();};
+   $('#r-x').onclick=()=>{c.rules.splice(i,1);save();calSheet();};});}
+function weekText(){const s=monthStats(),from=ymd(new Date(Date.now()-6*864e5));const W=D.tx.filter(t=>t.d>=from);const by={};W.forEach(t=>{by[t.c]=(by[t.c]||0)+t.a;});
+  return `🏙️ עיר הכסף · סיכום שבועי\n\nהשבוע: ${fmt(sum(W))}\nהחודש: ${fmt(s.spent)} הוצאות · ${fmt(s.inc)} הכנסות\n\n`+Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([c,a])=>`${cat(c).ic} ${cat(c).n}: ${fmt(a)}`).join('\n');}
+function weekShare(){const t=weekText();sheet(`<h2>📤 סיכום שבועי</h2><pre style="white-space:pre-wrap;background:#f9fafb;border-radius:14px;padding:12px;font-family:inherit;font-size:14px">${esc(t)}</pre><button class="btn" id="wk-s">שליחה</button>`,()=>{$('#wk-s').onclick=async()=>{try{if(navigator.share)await navigator.share({text:t});else copy(t);}catch(e){}};});}
+function csvExport(){const rows=[['סוג','תאריך','סכום','קטגוריה','פירוט','מקור']].concat(D.tx.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(t=>['הוצאה',t.d,t.a,cat(t.c).n,t.n||'',t.src||'ידני']),D.inc.map(x=>['הכנסה',x.d,x.a,'',x.n||'','']));
+  dl('﻿'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'),'money-'+today()+'.csv','text/csv');toast('📊 הקובץ ירד');}
+function dl(data,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function bakSheet(){sheet(`<h2>💾 גיבוי ושחזור</h2><p class="sub">קובץ עם כל הנתונים (בלי תמונות). שומרים ב-iCloud Drive ומשחזרים בטלפון אחר.</p><button class="btn" id="bk-d">⬇️ הורדת גיבוי</button><button class="btn sec" id="bk-r" style="margin-top:8px">⬆️ שחזור מקובץ</button><input type="file" id="bk-f" accept="application/json,.json" hidden><div class="warnbox" style="margin-top:12px">שחזור מחליף את כל מה שיש כרגע.</div>`,()=>{
+  $('#bk-d').onclick=()=>dl(JSON.stringify(D),'money-city-backup-'+today()+'.json','application/json');$('#bk-r').onclick=()=>$('#bk-f').click();
+  $('#bk-f').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j||!j.profile||!Array.isArray(j.tx))throw 0;if(!confirm(`לשחזר את הגיבוי של ${j.profile.name}?`))return;D=j;D.inc=D.inc||[];save();closeSheet();start();toast('✅ שוחזר');}catch(x){toast('⚠️ זה לא קובץ גיבוי תקין');}};});}
+function profileSheet(){const p=D.profile;let em=p.emoji;sheet(`<h2>הפרופיל שלי</h2><label class="f">שם<input class="in" id="p-n" maxlength="24" value="${esc(p.name)}"></label>
+  <label class="f">דמות</label><div class="chips" style="margin-top:6px">${EMOJI.map(e=>`<button class="emo ${e===em?'on':''}" data-e="${e}">${e}</button>`).join('')}</div>
+  <button class="btn" id="p-s" style="margin-top:16px">שמירה</button>
+  <div style="background:var(--badS);border-radius:18px;padding:14px;margin-top:20px"><b>מחיקת הפרופיל</b><p class="small" style="margin:6px 0 10px;line-height:1.6">מוחק את כל ההוצאות, ההכנסות, התמונות והעיר מהטלפון, וגם רשומות שמחכות בשרת. אי אפשר לבטל.</p><button class="btn red" id="p-x">מחיקה לצמיתות</button></div>`,s=>{
+  s.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{em=b.dataset.e;s.querySelectorAll('[data-e]').forEach(x=>x.classList.toggle('on',x===b));});
+  $('#p-s').onclick=()=>{const n=$('#p-n').value.trim();if(!n)return;p.name=n.slice(0,24);p.emoji=em;save();closeSheet();render();toast('✅ עודכן');};
+  $('#p-x').onclick=async()=>{const v=prompt('כדי למחוק לצמיתות, כתוב: מחק');if(v===null)return;if(v.trim()!=='מחק'){toast('לא נמחק');return;}
+    if(API)try{await fetch(inboxUrl()+'&all=1',{method:'DELETE'});}catch(e){}await IDB.clear();localStorage.removeItem(KEY);D=null;closeSheet();OB={name:'',emoji:'😎'};onb();toast('🗑️ הפרופיל נמחק');};});}
+
+/* ========== BOOT ========== */
+function start(){$('#onb').classList.add('hide');['#app','#tabs'].forEach(s=>$(s).classList.remove('hide'));markActive();go(PAGE);inboxPull();calPull(false);if(!D.seeded&&oldExport())seedPull().then(n=>{if(n){toast(`📎 נוספו ${n} הכנסות עם תלושים`);render();}calPull(true);});}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D){markActive();inboxPull();calPull(false);}});
+(function boot(){const t0=Date.now();load();if(D){D.inc=D.inc||[];$('#sp-hi').textContent='שלום '+D.profile.name+' '+D.profile.emoji;}
+  if(D&&D.profile)start();else onb();setTimeout(()=>{$('#splash').classList.add('out');setTimeout(()=>{const s=$('#splash');s&&s.remove();},450);},Math.max(0,700-(Date.now()-t0)));
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});})();
+</script>
+</body>
+</html>
