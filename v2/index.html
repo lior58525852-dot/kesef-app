@@ -741,6 +741,20 @@ function importOld(x){const key=t=>t.d+'|'+Math.round(t.a*100)+'|'+(t.n||'');
   if(!D.debts&&x.debts)D.debts=x.debts.map(d=>({id:uid(),...d}));if(!D.recv&&x.recv)D.recv=x.recv.map(d=>({id:uid(),...d}));
   (x.wishes||[]).forEach(w=>{if(w.done||D.goals.some(g=>g.n===w.n))return;D.goals.push({id:uid(),ic:w.ic||'🎯',n:w.n,a:w.a||0,saved:w.saved||[]});});
   D.impK=[...seen].slice(-6000);D.imported=Date.now();D.impT=x.t||Date.now();save();return {nt,ni,nh};}
+/* small encrypted "settings push" in the user's private repo: changes made for him from outside the phone (e.g. a new fixed charge), applied once */
+let SKEY=null;async function seedKey(pw){if(SKEY)return SKEY;const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);SKEY=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('kesef-sync-v1'),iterations:200000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);return SKEY;}
+async function opsPull(force){let tk=null,pw=null;try{tk=localStorage.getItem('sync-tok');pw=sessionStorage.getItem('pwa-s')||localStorage.getItem('pwa-k');}catch(e){}if(!tk||!pw)return 0;
+  if(!force&&Date.now()-(D.opsT||0)<3600e3)return 0;
+  try{const r=await fetch('https://api.github.com/repos/lior58525852-dot/kesef/contents/sync/v2/ops.json?ref=main',{cache:'no-store',headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github.raw'}});D.opsT=Date.now();if(!r.ok){save();return 0;}const o=await r.json();
+    const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));const S=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(o.iv)},await seedKey(pw),b(o.ct))));
+    D.opsDone=D.opsDone||[];let n=0;
+    for(const op of S.ops||[]){if(D.opsDone.includes(op.id))continue;
+      if(op.type==='rec-upsert'){D.rec=D.rec||[];const re=new RegExp(op.match,'i');const ex=D.rec.find(r=>re.test(r.n));const c=ex?ex.c:((D.cats.find(c=>new RegExp(op.cat||'מנוי','i').test(c.n))||cat('other')).id);
+        if(ex){D.rec=D.rec.filter(r=>r!==ex);if(op.dropForecast){const m=curM();D.tx=D.tx.filter(t=>!(t.src==='recurring'&&re.test(t.n)&&t.d.startsWith(m)&&Math.abs(t.a-ex.a)<1));}}
+        D.rec.push({id:'r'+uid(),n:op.rec.n,a:+op.rec.a,day:+op.rec.day||1,c,from:op.rec.from||today()});n++;}
+      if(op.type==='tx-add'){const t={id:uid(),d:op.tx.d||today(),a:+op.tx.a,c:guessCat(op.tx.n)||'other',n:op.tx.n,src:'manual',t:Date.now()};if(!isTomb('t',t)&&!D.tx.some(x=>rkey(x)===rkey(t))){D.tx.push(t);n++;}}
+      D.opsDone.push(op.id);}
+    save();if(n){recApply();render();}return n;}catch(e){return 0;}}
 /* private extras (payslips, calendar rules) kept encrypted in the user's own private repo; read with the same keys the old app already holds */
 async function seedPull(){let tk=null,pw=null;try{tk=localStorage.getItem('sync-tok');pw=sessionStorage.getItem('pwa-s')||localStorage.getItem('pwa-k');}catch(e){}if(!tk||!pw)return 0;
   try{const r=await fetch('https://api.github.com/repos/lior58525852-dot/kesef/contents/sync/v2/seed.json?ref=main',{cache:'no-store',headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github.raw'}});if(!r.ok)return 0;const o=await r.json();
@@ -839,9 +853,9 @@ function profileSheet(){const p=D.profile;let em=p.emoji;sheet(`<h2>הפרופי
     if(API)try{await fetch(inboxUrl()+'&all=1',{method:'DELETE'});}catch(e){}await IDB.clear();localStorage.removeItem(KEY);D=null;closeSheet();OB={name:'',emoji:'😎'};onb();toast('🗑️ הפרופיל נמחק');};});}
 
 /* ========== BOOT ========== */
-function start(){$('#onb').classList.add('hide');['#app','#tabs'].forEach(s=>$(s).classList.remove('hide'));markActive();try{recApply();}catch(e){}go(PAGE);setTimeout(autoBackup,3000);const later=window.requestIdleCallback||(f=>setTimeout(f,250));later(()=>{const x=oldExport();if(x&&x.t>(D.impT||0)){const r=importOld(x);if(r.nt+r.ni+r.nh){toast(`📥 עודכן מהאפליקציה הקודמת: ${r.nt+r.nh} הוצאות, ${r.ni} הכנסות`);render();}}inboxPull();calPull(false);});if(!D.seeded&&oldExport())seedPull().then(n=>{if(n){toast(`📎 נוספו ${n} הכנסות עם תלושים`);render();}calPull(true);});}
+function start(){$('#onb').classList.add('hide');['#app','#tabs'].forEach(s=>$(s).classList.remove('hide'));markActive();try{recApply();}catch(e){}go(PAGE);setTimeout(autoBackup,3000);const later=window.requestIdleCallback||(f=>setTimeout(f,250));later(()=>{opsPull(false).then(n=>{if(n)toast('🔄 עודכנו '+n+' הגדרות');});const x=oldExport();if(x&&x.t>(D.impT||0)){const r=importOld(x);if(r.nt+r.ni+r.nh){toast(`📥 עודכן מהאפליקציה הקודמת: ${r.nt+r.nh} הוצאות, ${r.ni} הכנסות`);render();}}inboxPull();calPull(false);});if(!D.seeded&&oldExport())seedPull().then(n=>{if(n){toast(`📎 נוספו ${n} הכנסות עם תלושים`);render();}calPull(true);});}
 function netBar(){let b=$('#net');if(!b){b=document.createElement('div');b.id='net';b.textContent='📴 אין אינטרנט. הכול נשמר בטלפון, ויסונכרן כשהחיבור יחזור';document.body.appendChild(b);}b.classList.toggle('on',!navigator.onLine);}
-addEventListener('offline',netBar);addEventListener('online',()=>{netBar();if(D){inboxPull();calPull(true);}});
+addEventListener('offline',netBar);addEventListener('online',()=>{netBar();if(D){inboxPull();calPull(true);opsPull(false);}});
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update-ready'){let b=$('#upd');if(!b){b=document.createElement('button');b.id='upd';b.textContent='✨ יש גרסה חדשה · לחיצה לעדכון';b.onclick=()=>{persist();location.reload();};document.body.appendChild(b);}}});
 window.addEventListener('error',e=>{console.error(e.error||e.message);});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D){markActive();inboxPull();calPull(false);}});
