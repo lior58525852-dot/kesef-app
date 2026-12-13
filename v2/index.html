@@ -248,7 +248,7 @@ function render0(){const m=$('#main');
   if(PAGE==='set'){m.innerHTML=setHtml();bindSet();}}
 function ago(t){if(!t)return 'עוד לא';const m=Math.round((Date.now()-t)/60000);return m<1?'עכשיו':m<60?`לפני ${m} דק׳`:m<1440?`לפני ${Math.round(m/60)} שע׳`:`לפני ${Math.round(m/1440)} ימים`;}
 function syncPill(){if(!D.gas&&!API)return '';const t=D.sync||0,e=D.syncErr;return `<button class="syncp" id="syncp">${e?'⚠️ לא התעדכן':'🔄 Apple Pay ויומן'} · ${ago(t)}</button>`;}
-async function syncNow(){const b=$('#syncp');if(b)b.textContent='⏳ מתעדכן…';const n0=D.tx.length;await Promise.all([gasPull(true),inboxPull()]);const n=D.tx.length-n0;render();toast(D.syncErr?'⚠️ '+D.syncErr:n?`✅ נוספו ${n}`:'✅ הכול מעודכן. אין תשלומים חדשים');}
+async function syncNow(){const b=$('#syncp');if(b)b.textContent='⏳ מתעדכן…';const n0=D.tx.length;const [,,nOps]=await Promise.all([gasPull(true),inboxPull(),opsPull(true)]);const n=D.tx.length-n0;render();toast(D.syncErr?'⚠️ '+D.syncErr:D.opsErr?'⚠️ עדכונים: '+D.opsErr:(n||nOps)?`✅ נוספו ${n}${nOps?' · עודכנו '+nOps+' הגדרות':''}`:'✅ הכול מעודכן. אין תשלומים חדשים');}
 function dayName(d){const t=today(),y=ymd(new Date(Date.now()-864e5));if(d===t)return 'היום';if(d===y)return 'אתמול';return DFL.format(new Date(d+'T12:00:00'));}
 function txRow(t){const c=cat(t.c);return `<div class="it${t.ok?' ok':''}" data-tx="${t.id}"><div class="ic">${c.ic}${t.ph?'<span class="ph">📷</span>':''}</div><div class="t"><b>${esc(t.n||c.n)}</b><span>${esc(c.n)}${t.src==='sms'?' · 💬 SMS':t.src==='applepay'?' · Apple Pay':t.src==='voice'?' · 🎙️':t.src==='claude'?' · 🤖 Claude':t.src==='recurring'?' · 🔁 קבועה':t.src==='card'?' · 💳 מהפירוט':''}${t.ok?' · ✓ אומת':''}</span></div><div class="v">${fmt2(t.a)}</div></div>`;}
 
@@ -743,9 +743,9 @@ function importOld(x){const key=t=>t.d+'|'+Math.round(t.a*100)+'|'+(t.n||'');
   D.impK=[...seen].slice(-6000);D.imported=Date.now();D.impT=x.t||Date.now();save();return {nt,ni,nh};}
 /* small encrypted "settings push" in the user's private repo: changes made for him from outside the phone (e.g. a new fixed charge), applied once */
 let SKEY=null;async function seedKey(pw){if(SKEY)return SKEY;const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);SKEY=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('kesef-sync-v1'),iterations:200000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);return SKEY;}
-async function opsPull(force){let tk=null,pw=null;try{tk=localStorage.getItem('sync-tok');pw=sessionStorage.getItem('pwa-s')||localStorage.getItem('pwa-k');}catch(e){}if(!tk||!pw)return 0;
+async function opsPull(force){let tk=null,pw=null;try{tk=localStorage.getItem('sync-tok');pw=sessionStorage.getItem('pwa-s')||localStorage.getItem('pwa-k');}catch(e){}D.opsErr='';if(!tk||!pw){D.opsErr=!tk?'אין חיבור ל-GitHub במכשיר':'חסרה סיסמת הסנכרון';return 0;}
   if(!force&&Date.now()-(D.opsT||0)<3600e3)return 0;
-  try{const r=await fetch('https://api.github.com/repos/lior58525852-dot/kesef/contents/sync/v2/ops.json?ref=main',{cache:'no-store',headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github.raw'}});D.opsT=Date.now();if(!r.ok){save();return 0;}const o=await r.json();
+  try{const r=await fetch('https://api.github.com/repos/lior58525852-dot/kesef/contents/sync/v2/ops.json?ref=main',{cache:'no-store',headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github.raw'}});if(!r.ok){D.opsErr='GitHub '+r.status;return 0;}D.opsT=Date.now();const o=await r.json();
     const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));const S=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(o.iv)},await seedKey(pw),b(o.ct))));
     D.opsDone=D.opsDone||[];let n=0;
     for(const op of S.ops||[]){if(D.opsDone.includes(op.id))continue;
@@ -754,7 +754,7 @@ async function opsPull(force){let tk=null,pw=null;try{tk=localStorage.getItem('s
         D.rec.push({id:'r'+uid(),n:op.rec.n,a:+op.rec.a,day:+op.rec.day||1,c,from:op.rec.from||today()});n++;}
       if(op.type==='tx-add'){const t={id:uid(),d:op.tx.d||today(),a:+op.tx.a,c:((D.cats.find(c=>op.tx.cat&&c.n&&c.n.indexOf(op.tx.cat)===0)||{}).id)||guessCat(op.tx.n)||'other',n:op.tx.n,src:'manual',t:Date.now()};if(!isTomb('t',t)&&!D.tx.some(x=>rkey(x)===rkey(t))){D.tx.push(t);n++;}}
       D.opsDone.push(op.id);}
-    save();if(n){recApply();render();}return n;}catch(e){return 0;}}
+    save();if(n){recApply();render();}return n;}catch(e){D.opsErr='פענוח נכשל';return 0;}}
 /* private extras (payslips, calendar rules) kept encrypted in the user's own private repo; read with the same keys the old app already holds */
 async function seedPull(){let tk=null,pw=null;try{tk=localStorage.getItem('sync-tok');pw=sessionStorage.getItem('pwa-s')||localStorage.getItem('pwa-k');}catch(e){}if(!tk||!pw)return 0;
   try{const r=await fetch('https://api.github.com/repos/lior58525852-dot/kesef/contents/sync/v2/seed.json?ref=main',{cache:'no-store',headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github.raw'}});if(!r.ok)return 0;const o=await r.json();
