@@ -250,7 +250,7 @@ function ago(t){if(!t)return 'עוד לא';const m=Math.round((Date.now()-t)/600
 function syncPill(){if(!D.gas&&!API)return '';const t=D.sync||0,e=D.syncErr;return `<button class="syncp" id="syncp">${e?'⚠️ לא התעדכן':'🔄 Apple Pay ויומן'} · ${ago(t)}</button>`;}
 async function syncNow(){const b=$('#syncp');if(b)b.textContent='⏳ מתעדכן…';const n0=D.tx.length;await Promise.all([gasPull(true),inboxPull()]);const n=D.tx.length-n0;render();toast(D.syncErr?'⚠️ '+D.syncErr:n?`✅ נוספו ${n}`:'✅ הכול מעודכן. אין תשלומים חדשים');}
 function dayName(d){const t=today(),y=ymd(new Date(Date.now()-864e5));if(d===t)return 'היום';if(d===y)return 'אתמול';return DFL.format(new Date(d+'T12:00:00'));}
-function txRow(t){const c=cat(t.c);return `<div class="it${t.ok?' ok':''}" data-tx="${t.id}"><div class="ic">${c.ic}${t.ph?'<span class="ph">📷</span>':''}</div><div class="t"><b>${esc(t.n||c.n)}</b><span>${esc(c.n)}${t.src==='applepay'?' · Apple Pay':t.src==='voice'?' · 🎙️':t.src==='claude'?' · 🤖 Claude':t.src==='recurring'?' · 🔁 קבועה':t.src==='card'?' · 💳 מהפירוט':''}${t.ok?' · ✓ אומת':''}</span></div><div class="v">${fmt2(t.a)}</div></div>`;}
+function txRow(t){const c=cat(t.c);return `<div class="it${t.ok?' ok':''}" data-tx="${t.id}"><div class="ic">${c.ic}${t.ph?'<span class="ph">📷</span>':''}</div><div class="t"><b>${esc(t.n||c.n)}</b><span>${esc(c.n)}${t.src==='sms'?' · 💬 SMS':t.src==='applepay'?' · Apple Pay':t.src==='voice'?' · 🎙️':t.src==='claude'?' · 🤖 Claude':t.src==='recurring'?' · 🔁 קבועה':t.src==='card'?' · 💳 מהפירוט':''}${t.ok?' · ✓ אומת':''}</span></div><div class="v">${fmt2(t.a)}</div></div>`;}
 
 /* ========== ADD: menu + 4 ways ========== */
 function addMenu(){sheet(`<h2>הוספת הוצאה</h2><p class="sub">איך נוח לך?</p><div class="opts">
@@ -698,6 +698,17 @@ function workSheet(){const W=workCalc();sheet(`<h2>💼 שכר שמצטבר הח
   <details style="margin-top:10px"><summary class="small muted">כל האירועים (${W.L.length})</summary>${W.L.map(e=>`<div class="row small" style="padding:5px 0"><span>${dayName(e.d)}${e.tm?' · '+e.tm+(e.te?'–'+e.te:''):''} · ${esc(e.r.label||e.r.kw)}</span><span class="sp"></span><b>${fmt(e.v)}</b>${e.d<=today()?' ✓':''}</div>`).join('')}</details>
   <button class="btn sec" style="margin-top:12px" onclick="closeSheet();go('set');calSheet()">⚙️ תעריפים וחוקים</button>`);}
 
+/* ========== CARD SMS (any card, also a physical swipe at the pump) ========== */
+function parseSms(text){const t=String(text||'').replace(/\s+/g,' ').trim();if(!t)return null;
+  if(/זיכוי|ביטול עסקה|בוטלה|הוחזר|refund/i.test(t))return {skip:'זיכוי או ביטול'};if(/נדחתה|לא אושרה|סורבה|declined/i.test(t))return {skip:'עסקה שנדחתה'};
+  let a=null;const am=t.match(/(?:בסך|סך של|סכום|בסכום|על סך)\s*:?\s*₪?\s*([\d,]+(?:\.\d{1,2})?)/)||t.match(/([\d,]+(?:\.\d{1,2})?)\s*(?:ש"ח|ש״ח|שח|₪|NIS|ILS)/)||t.match(/₪\s*([\d,]+(?:\.\d{1,2})?)/)||t.match(/([\d,]+\.\d{2})/);
+  if(am)a=+am[1].replace(/,/g,'');const usd=/\$|USD|דולר/.test(t);
+  let m='';const mm=t.match(/(?:בבית העסק|בבית עסק|בעסק|אצל|ב-?בית עסק|at)\s*:?\s*([^,.\n]{2,40}?)(?=\s+(?:בסך|אושרה|בתאריך|בכרטיס|בסכום|ב-\d)|[,.\n]|$)/)||t.match(/\sב-?([A-Za-z][^,.\n]{1,35}?)(?=\s+(?:בסך|אושרה|בתאריך|בכרטיס)|[,.\n]|$)/);
+  if(mm)m=mm[1].trim();const dm=t.match(/(?<![\d.,])(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?(?![\d])/);let d=null;
+  if(dm){const y=dm[3]?(+dm[3]<100?2000+ +dm[3]:+dm[3]):new Date().getFullYear();if(+dm[2]>=1&&+dm[2]<=12&&+dm[1]>=1&&+dm[1]<=31){d=y+'-'+String(+dm[2]).padStart(2,'0')+'-'+String(+dm[1]).padStart(2,'0');if(d>today())d=null;}}
+  return a&&a>0?{a,m,d,usd}:null;}
+/* a payment reported by two channels (Apple Pay + SMS) within 20 minutes is one payment */
+function autoDup(a,t){return D.tx.some(x=>(x.src==='applepay'||x.src==='sms')&&Math.abs(x.a-a)<0.01&&Math.abs((x.t||0)-t)<20*60e3);}
 /* ========== PERSONAL APPS SCRIPT FEED (calendar keywords + Apple Pay inbox) ========== */
 function gasLines(txt){const out=[];String(txt||'').split(/\n/).forEach(l=>{const p=l.split('|');if(p.length<2||!/^\d{4}-\d{2}-\d{2}/.test(p[0]))return;const all=/yes/i.test(p[3]||'');
   const sd=p[0].slice(0,10),ed=p[1].slice(0,10);if(all&&ed>sd){let d=new Date(sd+'T12:00:00');const end=new Date(ed+'T12:00:00');end.setDate(end.getDate()-1);while(d<=end){out.push({d:ymd(d),tm:'',te:'',t:p[2]||''});d.setDate(d.getDate()+1);}return;}
@@ -705,9 +716,11 @@ function gasLines(txt){const out=[];String(txt||'').split(/\n/).forEach(l=>{cons
 async function gasPull(force){const g=D.gas;if(!g)return;if(!force&&Date.now()-(D.cal.t||0)<20*60e3)return;
   try{const r=await fetch(g+(g.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});const j=await r.json();if(!j||j.error)throw new Error(j&&j.error||'feed');
     D.sync=Date.now();D.syncErr='';let ch=false;if(typeof j.lines==='string'){if(j.lines!==D.cal.raw){D.cal.ev=gasLines(j.lines);D.cal.raw=j.lines;ch=true;}D.cal.t=Date.now();D.cal.err='';}
-    let n=0;D.seen=D.seen||[];(j.inbox||[]).forEach(it=>{if(!it||!it.id||D.seen.includes('g'+it.id))return;D.seen.push('g'+it.id);const x=amt(it.a);if(!(x.a>0))return;if(D.tx.some(t=>t.src==='applepay'&&Math.abs(t.a-x.a)<0.01&&t.n===(it.m||'Apple Pay')&&Math.abs((t.t||0)-(it.t||0))<180000))return;
+    let n=0;D.seen=D.seen||[];let skip=0;(j.inbox||[]).forEach(it=>{if(!it||!it.id||D.seen.includes('g'+it.id))return;D.seen.push('g'+it.id);
+      if(it.raw){const p=parseSms(it.raw);if(!p||p.skip){skip++;return;}const tt=it.t||Date.now();if(autoDup(p.a,tt))return;D.tx.push({id:uid(),d:p.d||ymd(new Date(tt)),a:p.a,c:guessCat(p.m)||'other',n:(p.m||'עסקה בכרטיס')+(p.usd?' ($)':''),src:'sms',t:tt});n++;return;}
+      const x=amt(it.a);if(!(x.a>0))return;if(autoDup(x.a,it.t||0))return;
       D.tx.push({id:uid(),d:ymd(new Date(it.t||Date.now())),a:x.a,c:guessCat(it.m)||'other',n:it.m||'Apple Pay',src:'applepay',t:it.t||Date.now()});n++;});
-    D.seen=D.seen.slice(-600);save();if(n)toast(`📲 נוספו ${n} תשלומי Apple Pay`);if(n||(ch&&(PAGE==='inc'||PAGE==='ins')))render();}catch(e){D.cal.err=String(e.message||e);D.syncErr='אין חיבור';save();}}
+    D.seen=D.seen.slice(-600);save();if(n)toast(`📲 נוספו ${n} תשלומים אוטומטית`);if(n||(ch&&(PAGE==='inc'||PAGE==='ins')))render();}catch(e){D.cal.err=String(e.message||e);D.syncErr='אין חיבור';save();}}
 
 /* ========== IMPORT FROM THE PREVIOUS APP (same site) ========== */
 function oldExport(){try{const j=JSON.parse(localStorage.getItem('kesef-export-v1')||'null');return j&&Array.isArray(j.tx)?j:null;}catch(e){return null;}}
@@ -741,6 +754,7 @@ function setHtml(){const ap=D.ap||{};return `<div class="ptop"><div class="t">ה
  <div class="card"><div class="li" onclick="profileSheet()"><div class="ic" style="font-size:26px">${esc(D.profile.emoji)}</div><div class="t"><b>${esc(D.profile.name)}</b><span>עריכת פרופיל</span></div><div class="v muted">›</div></div></div>
  <div class="card"><h3>הוספה אוטומטית</h3>
   <div class="li" data-cn="ap"><div class="ic">📲</div><div class="t"><b>Apple Pay</b><span>${D.gas?'✅ מחובר דרך הקיצור באייפון':ap.n?`${ap.n} נוספו לבד`:'כל תשלום בטלפון נרשם לבד'}</span></div><div class="v muted">›</div></div>
+  <div class="li" data-cn="sms"><div class="ic">💬</div><div class="t"><b>SMS מחברת האשראי</b><span>גם כרטיס פיזי ודלק: כל עסקה נרשמת לבד</span></div><div class="v muted">›</div></div>
   <div class="li" data-cn="claude"><div class="ic">🤖</div><div class="t"><b>הוספה דרך Claude</b><span>"תוסיף הוצאה של 40 על קפה"</span></div><div class="v muted">›</div></div>
   <div class="li" data-cn="cal"><div class="ic">📅</div><div class="t"><b>יומן ותעריפי עבודה</b><span>${D.gas||D.cal.url?'מחובר · '+(D.cal.rules||[]).length+' חוקים':'שכר שמצטבר לפי היומן'}</span></div><div class="v muted">›</div></div></div>
  ${oldExport()?`<div class="card"><div class="li" data-cn="old"><div class="ic">📥</div><div class="t"><b>עדכון מהאפליקציה הקודמת</b><span>מוסיף הוצאות והכנסות שעוד לא נמצאות כאן</span></div><div class="v muted">›</div></div></div>`:''}
@@ -754,7 +768,13 @@ function setHtml(){const ap=D.ap||{};return `<div class="ptop"><div class="t">ה
   <div class="li" data-cn="bak"><div class="ic">💾</div><div class="t"><b>גיבוי ושחזור</b><span>מעבר לטלפון אחר</span></div><div class="v muted">›</div></div></div>
  <div class="card"><h3>🔒 פרטיות</h3><p class="small muted" style="margin:0;line-height:1.7">כל הנתונים והתמונות נשמרים רק בטלפון. השרת מחזיק רק רשומות שנשלחו מ-Apple Pay או מ-Claude עד שהאפליקציה מושכת אותן, ואז מוחק. קבלות ותלושים נקראים בטלפון עצמו.</p></div>
  <p class="small muted" style="text-align:center">עיר הכסף · גרסה 2.0</p>`;}
-function bindSet(){const sf=$('#st-f');if(sf)sf.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){if(f.size>15e6){toast('הקובץ גדול מדי');return;}stmtImport(f);}};$$('[data-cn]').forEach(r=>r.onclick=()=>({rec:recSheet,stmt:()=>$('#st-f').click(),trash:trashSheet,autob:backupsSheet,ap:apSheet,claude:claudeSheet,cal:calSheet,csv:csvExport,week:weekShare,bak:bakSheet,old:async()=>{const x=oldExport();const r=importOld(x);const n=await seedPull();toast(`📥 נוספו ${r.nt} הוצאות ו-${r.ni+n} הכנסות`);render();}})[r.dataset.cn]());}
+function bindSet(){const sf=$('#st-f');if(sf)sf.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){if(f.size>15e6){toast('הקובץ גדול מדי');return;}stmtImport(f);}};$$('[data-cn]').forEach(r=>r.onclick=()=>({sms:smsSheet,rec:recSheet,stmt:()=>$('#st-f').click(),trash:trashSheet,autob:backupsSheet,ap:apSheet,claude:claudeSheet,cal:calSheet,csv:csvExport,week:weekShare,bak:bakSheet,old:async()=>{const x=oldExport();const r=importOld(x);const n=await seedPull();toast(`📥 נוספו ${r.nt} הוצאות ו-${r.ni+n} הכנסות`);render();}})[r.dataset.cn]());}
+function smsSheet(){const url=D.gas||inboxUrl();sheet(`<h2>💬 SMS מחברת האשראי</h2><p class="sub">Apple Pay תופס רק תשלום בהצמדת הטלפון. כדי שגם כרטיס פיזי (דלק, סופר) ייכנס לבד, משתמשים בהודעת ה-SMS שחברת האשראי שולחת על כל עסקה.</p>
+  <ol class="steps"><li>באפליקציה של חברת האשראי מפעילים <b>הודעת SMS על כל עסקה</b></li><li>קיצורי דרך ← אוטומציה ← ＋ ← <b>הודעה</b> ← השולח: חברת האשראי ← <b>הפעל מיד</b></li>
+   <li>פעולה <b>קבלת התוכן של URL</b> עם הכתובת שלמטה ← שיטה <b>POST</b> ← גוף <b>JSON</b> ← שדה טקסט <code>raw</code> = <b>קלט קיצור הדרך</b> (תוכן ההודעה)</li></ol>
+  ${url?`<code class="url">${esc(url)}</code><button class="btn sm" style="margin-top:8px" onclick="copy('${esc(url)}')">📋 העתקה</button>`:'<div class="warnbox">החיבור הזה יופעל בגרסה שעולה לאוויר.</div>'}
+  <label class="f" style="margin-top:14px">🧪 בדיקה: מדביקים כאן SMS אמיתי<textarea class="in" id="sm-t" rows="3" placeholder="לדוגמה: אושרה עסקה בכרטיסך המסתיים ב-1234 בסך 250.00 ש&quot;ח בפז..."></textarea></label><div id="sm-r" class="small" style="margin-top:6px"></div>`,()=>{
+  $('#sm-t').oninput=()=>{const p=parseSms($('#sm-t').value);$('#sm-r').innerHTML=!p?'לא זוהה סכום':p.skip?'⏭️ '+p.skip+' (לא נרשם)':`✅ זוהה: <b>${fmt2(p.a)}</b>${p.m?' · '+esc(p.m):''}${p.d?' · '+dd(p.d):''} · קטגוריה: ${esc(cat(guessCat(p.m)||'other').n)}`;};});}
 function needApi(){sheet(`<h2>🚀 בקרוב</h2><p>החיבור הזה צריך את השרת של האפליקציה, והוא יופעל בגרסה שעולה לאוויר. כל השאר עובד כבר עכשיו.</p><button class="btn" onclick="closeSheet()">הבנתי</button>`);}
 function apSheet(){if(D.gas)return sheet(`<h2>📲 Apple Pay</h2><p>✅ מחובר. האוטומציה באייפון שולחת כל תשלום לסקריפט הפרטי שלך, והאפליקציה מושכת משם בכל פתיחה.</p><button class="btn" onclick="closeSheet()">סגירה</button>`);if(!API)return needApi();sheet(`<h2>📲 Apple Pay אוטומטי</h2><p class="sub">כל תשלום ב-Apple Pay נרשם לבד, עם שם העסק וקטגוריה.</p>
   <ol class="steps"><li>אפליקציית <b>קיצורי דרך</b> ← <b>אוטומציה</b> ← ＋ ← <b>Wallet</b></li><li>לבחור את כל הכרטיסים ← <b>הפעל מיד</b> ← <b>אוטומציה ריקה חדשה</b></li>
