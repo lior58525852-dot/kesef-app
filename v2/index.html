@@ -752,7 +752,7 @@ async function opsPull(force){let tk=null,pw=null;try{tk=localStorage.getItem('s
       if(op.type==='rec-upsert'){D.rec=D.rec||[];const re=new RegExp(op.match,'i');const ex=D.rec.find(r=>re.test(r.n));const c=ex?ex.c:((D.cats.find(c=>new RegExp(op.cat||'מנוי','i').test(c.n))||cat('other')).id);
         if(ex){D.rec=D.rec.filter(r=>r!==ex);if(op.dropForecast){const m=curM();D.tx=D.tx.filter(t=>!(t.src==='recurring'&&re.test(t.n)&&t.d.startsWith(m)&&Math.abs(t.a-ex.a)<1));}}
         D.rec.push({id:'r'+uid(),n:op.rec.n,a:+op.rec.a,day:+op.rec.day||1,c,from:op.rec.from||today()});n++;}
-      if(op.type==='tx-add'){const t={id:uid(),d:op.tx.d||today(),a:+op.tx.a,c:guessCat(op.tx.n)||'other',n:op.tx.n,src:'manual',t:Date.now()};if(!isTomb('t',t)&&!D.tx.some(x=>rkey(x)===rkey(t))){D.tx.push(t);n++;}}
+      if(op.type==='tx-add'){const t={id:uid(),d:op.tx.d||today(),a:+op.tx.a,c:((D.cats.find(c=>op.tx.cat&&c.n&&c.n.indexOf(op.tx.cat)===0)||{}).id)||guessCat(op.tx.n)||'other',n:op.tx.n,src:'manual',t:Date.now()};if(!isTomb('t',t)&&!D.tx.some(x=>rkey(x)===rkey(t))){D.tx.push(t);n++;}}
       D.opsDone.push(op.id);}
     save();if(n){recApply();render();}return n;}catch(e){return 0;}}
 /* private extras (payslips, calendar rules) kept encrypted in the user's own private repo; read with the same keys the old app already holds */
