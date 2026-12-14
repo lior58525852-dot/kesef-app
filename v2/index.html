@@ -8,6 +8,10 @@
 <meta name="theme-color" content="#f6f7fb">
 <meta name="description" content="רושמים הוצאות והכנסות בשנייה: צילום קבלה, הקלטה או הקלדה. הנתונים נשמרים במכשיר שלך.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="עיר הכסף"><meta property="og:title" content="עיר הכסף – ההוצאות שלך במקום אחד">
+<meta property="og:description" content="רושמים הוצאות והכנסות בשנייה: צילום קבלה, הקלטה או הקלדה. הנתונים נשמרים במכשיר שלך.">
+<meta property="og:image" content="https://lior58525852-dot.github.io/kesef-app/v2/og.png"><meta property="og:url" content="https://lior58525852-dot.github.io/kesef-app/v2/"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://lior58525852-dot.github.io/kesef-app/v2/">
 <title>עיר הכסף</title>
 <style>
 :root{--bg:#f6f7fb;--card:#fff;--ink:#111827;--ink2:#374151;--mut:#6b7280;--line:#eceef3;--acc:#4f46e5;--acc2:#6366f1;--accS:#eef2ff;--inc:#059669;--incS:#ecfdf5;--bad:#dc2626;--badS:#fef2f2;--warn:#d97706;--r:20px;
@@ -129,6 +133,10 @@ input[type=range]{width:100%;accent-color:var(--inc)}
 #onb .box{background:#fff;border-radius:24px;box-shadow:var(--sh);padding:20px;max-width:480px;margin:22px auto 0}
 #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg);transition:opacity .4s}
 #splash.out{opacity:0;pointer-events:none}#splash .e{font-size:58px;animation:bob 1.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-8px)}}#splash b{font-size:19px}
+
+/* desktop & tablet: keep the phone layout centred instead of stretched */
+@media (min-width:700px){nav.tabs{right:0;left:0;max-width:560px;margin:0 auto;border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0}
+body{background:#eef0f6}}
 </style>
 </head>
 <body>
@@ -780,8 +788,14 @@ function setHtml(){const ap=D.ap||{};return `<div class="ptop"><div class="t">ה
   <div class="li" data-cn="trash"><div class="ic">🗑️</div><div class="t"><b>נמחקו לאחרונה</b><span>אפשר להחזיר</span></div><div class="v muted">›</div></div>
   <div class="li" data-cn="autob"><div class="ic">🕒</div><div class="t"><b>גיבויים אוטומטיים</b><span>עותק יומי בטלפון</span></div><div class="v muted">›</div></div>
   <div class="li" data-cn="bak"><div class="ic">💾</div><div class="t"><b>גיבוי ושחזור</b><span>מעבר לטלפון אחר</span></div><div class="v muted">›</div></div></div>
- <div class="card"><h3>🔒 פרטיות</h3><p class="small muted" style="margin:0;line-height:1.7">כל הנתונים והתמונות נשמרים רק בטלפון. השרת מחזיק רק רשומות שנשלחו מ-Apple Pay או מ-Claude עד שהאפליקציה מושכת אותן, ואז מוחק. קבלות ותלושים נקראים בטלפון עצמו.</p></div>
- <p class="small muted" style="text-align:center">עיר הכסף · גרסה 2.0</p>`;}
+ <div class="card"><h3>🔒 פרטיות</h3><p class="small muted" style="margin:0;line-height:1.7">כל הנתונים והתמונות נשמרים רק בטלפון. השרת מחזיק רק רשומות שנשלחו מ-Apple Pay או מ-Claude עד שהאפליקציה מושכת אותן, ואז מוחק. קבלות ותלושים נקראים בטלפון עצמו.</p>
+  <div class="li" onclick="location.href='privacy.html'"><div class="ic">📄</div><div class="t"><b>מדיניות פרטיות</b><span>מה נשמר ואיפה</span></div><div class="v muted">›</div></div>
+  <div class="li" onclick="wipeAll()"><div class="ic">⚠️</div><div class="t"><b style="color:#dc2626">מחיקת כל הנתונים</b><span>מוחק הכול מהמכשיר הזה. כדאי לגבות קודם</span></div><div class="v muted">›</div></div></div>
+ <p class="small muted" style="text-align:center">עיר הכסף · גרסה 2.1</p>`;}
+async function wipeAll(){if(!confirm('למחוק את כל ההוצאות, ההכנסות, התמונות וההגדרות מהמכשיר הזה?'))return;if(!confirm('בטוח? אי אפשר לבטל את זה.'))return;
+  try{Object.keys(localStorage).filter(k=>/^mc-|^kesef-export/.test(k)).forEach(k=>localStorage.removeItem(k));}catch(e){}
+  try{await new Promise(r=>{const q=indexedDB.deleteDatabase('mc-photos');q.onsuccess=q.onerror=q.onblocked=()=>r();});}catch(e){}
+  D=null;location.replace('./');}
 function bindSet(){const sf=$('#st-f');if(sf)sf.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){if(f.size>15e6){toast('הקובץ גדול מדי');return;}stmtImport(f);}};$$('[data-cn]').forEach(r=>r.onclick=()=>({sms:smsSheet,rec:recSheet,stmt:()=>$('#st-f').click(),trash:trashSheet,autob:backupsSheet,ap:apSheet,claude:claudeSheet,cal:calSheet,csv:csvExport,week:weekShare,bak:bakSheet,old:async()=>{const x=oldExport();const r=importOld(x);const n=await seedPull();toast(`📥 נוספו ${r.nt} הוצאות ו-${r.ni+n} הכנסות`);render();}})[r.dataset.cn]());}
 function smsSheet(){const url=D.gas||inboxUrl();sheet(`<h2>💬 SMS מחברת האשראי</h2><p class="sub">Apple Pay תופס רק תשלום בהצמדת הטלפון. כדי שגם כרטיס פיזי (דלק, סופר) ייכנס לבד, משתמשים בהודעת ה-SMS שחברת האשראי שולחת על כל עסקה.</p>
   <ol class="steps"><li>באפליקציה של חברת האשראי מפעילים <b>הודעת SMS על כל עסקה</b></li><li>קיצורי דרך ← אוטומציה ← ＋ ← <b>הודעה</b> ← השולח: חברת האשראי ← <b>הפעל מיד</b></li>

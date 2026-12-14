@@ -1,10 +1,11 @@
 // Opens instantly from the cache; fetches the newest version in the background and tells the page when one is ready.
-const V='mc-v5';
+const V='mc-v6';
 const SHELL=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).catch(()=>{}));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   if(u.pathname.includes('/api/')||/script\.google|googleusercontent|api\.github/.test(u.hostname))return; // live data: never cached
+  const scopeP=new URL('./',self.location).pathname;if(r.mode==='navigate'&&!(u.pathname===scopeP||u.pathname===scopeP+'index.html'))return; // other pages (privacy.html…) straight from the network
   if(r.mode==='navigate'){e.respondWith(caches.open(V).then(async c=>{const hit=await c.match('./');
       const net=fetch(r.url,{cache:'no-cache',credentials:'same-origin'}).then(async res=>{if(!res.ok)return res;const txt=await res.clone().text();const old=hit?await hit.clone().text():null;
         await c.put('./',new Response(txt,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
