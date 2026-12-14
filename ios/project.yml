@@ -1,0 +1,45 @@
+# XcodeGen spec – the cloud build runs `xcodegen generate` to create KesefApp.xcodeproj.
+name: KesefApp
+options:
+  bundleIdPrefix: com.liortzur
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: he
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.1"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  KesefApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: KesefApp
+    info:
+      path: KesefApp/Info.plist
+      properties:
+        CFBundleDisplayName: "עיר הכסף"
+        CFBundleName: "עיר הכסף"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: he
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIRequiresFullScreen: true
+        ITSAppUsesNonExemptEncryption: false
+        WKAppBoundDomains: [lior58525852-dot.github.io]
+        NSCameraUsageDescription: "המצלמה משמשת לצילום קבלות ותלושי שכר, כדי לרשום הוצאה או הכנסה. התמונות נשמרות רק בטלפון."
+        NSPhotoLibraryUsageDescription: "הגישה לתמונות משמשת לבחירת קבלה או תלוש מהגלריה. התמונות נשמרות רק בטלפון."
+        NSMicrophoneUsageDescription: "המיקרופון משמש להקלטת הוצאה בקול, רק כשלוחצים על כפתור ההקלטה."
+        NSSpeechRecognitionUsageDescription: "זיהוי דיבור הופך הקלטה קולית להוצאה רשומה."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.liortzur.kesef
+        PRODUCT_NAME: KesefApp
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: NO
