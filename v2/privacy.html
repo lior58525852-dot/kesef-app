@@ -22,7 +22,7 @@ main{max-width:720px;margin:0 auto;padding:32px 20px 60px}h1{font-size:28px;marg
 <ul>
 <li><b>Google Apps Script אישי</b>: אם הגדרת כתובת כזו, האפליקציה קוראת ממנה מילות מפתח מהיומן (לחישוב שכר צפוי) ותשלומי Apple Pay או SMS ששלחת אליה דרך קיצורי הדרך באייפון. הסקריפט רץ בחשבון Google שלך.</li>
 <li><b>GitHub פרטי</b>: אם הגדרת סנכרון, הגדרות מוצפנות (AES-256) נקראות מהמאגר הפרטי שלך. המפתח נשאר רק במכשיר שלך.</li>
-<li><b>ייבוא דף פירוט אשראי</b>: הקובץ נקרא ומעובד במכשיר. ספריית הקריאה (SheetJS) נטענת מ-cdn.jsdelivr.net.</li>
+<li><b>ייבוא דף פירוט וצילום קבלות</b>: הקובץ או התמונה נקראים ומעובדים במכשיר עצמו. ספריות הקריאה (SheetJS לקבצים ו-Tesseract לזיהוי טקסט בקבלות) נטענות מ-cdn.jsdelivr.net, והתוכן עצמו לא נשלח לשום מקום.</li>
 </ul>
 
 <h2>מה אנחנו לא עושים</h2>
@@ -39,7 +39,7 @@ main{max-width:720px;margin:0 auto;padding:32px 20px 60px}h1{font-size:28px;marg
 <div class="c" lang="en">
 <h1>Privacy Policy</h1><small>Money City · Last updated: December 14, 2026</small>
 <p>Money City is a personal expense and income tracker. It has no backend server, no account sign-up, no ads and no analytics or tracking. All data (expenses, incomes, budgets, receipt and payslip photos, backups) is stored only on your device (localStorage / IndexedDB).</p>
-<p>Optional connections that you set up yourself: (1) your own Google Apps Script URL, used to read calendar keywords and Apple Pay / SMS payment notices that your iPhone Shortcuts send to it; (2) your own private GitHub repository, from which AES-256 encrypted settings are read with a key that stays on your device. Card statements you import are processed on the device; the SheetJS library is loaded from cdn.jsdelivr.net.</p>
+<p>Optional connections that you set up yourself: (1) your own Google Apps Script URL, used to read calendar keywords and Apple Pay / SMS payment notices that your iPhone Shortcuts send to it; (2) your own private GitHub repository, from which AES-256 encrypted settings are read with a key that stays on your device. Card statements and receipt photos are processed on the device; the reading libraries (SheetJS, Tesseract) are loaded from cdn.jsdelivr.net and your content is never uploaded.</p>
 <p>We do not collect, sell or share personal data. Camera, photo library and microphone are used only when you tap the matching button. You can delete all data from the app settings or by removing the app or clearing site data.</p>
 </div>
 </main></body></html>
