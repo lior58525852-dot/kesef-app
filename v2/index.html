@@ -722,11 +722,11 @@ function workSheet(){const W=workCalc();sheet(`<h2>💼 שכר שמצטבר הח
 
 /* ========== CARD SMS (any card, also a physical swipe at the pump) ========== */
 function parseSms(text){const t=String(text||'').replace(/\s+/g,' ').trim();if(!t)return null;
-  if(/זיכוי|ביטול עסקה|בוטלה|הוחזר|refund/i.test(t))return {skip:'זיכוי או ביטול'};if(/נדחתה|לא אושרה|סורבה|declined/i.test(t))return {skip:'עסקה שנדחתה'};
+  if(/זיכוי|ביטול עסקה|בוטלה|הוחזר|refund/i.test(t))return {skip:'זיכוי או ביטול'};if(/נדחתה|לא אושרה|סורבה|declined/i.test(t))return {skip:'עסקה שנדחתה'};if(/קוד (?:ה)?אימות|קוד חד.?פעמי|סיסמה חד|OTP|verification code/i.test(t))return {skip:'קוד אימות'};
   let a=null;const am=t.match(/(?:בסך|סך של|סכום|בסכום|על סך)\s*:?\s*₪?\s*([\d,]+(?:\.\d{1,2})?)/)||t.match(/([\d,]+(?:\.\d{1,2})?)\s*(?:ש"ח|ש״ח|שח|₪|NIS|ILS)/)||t.match(/₪\s*([\d,]+(?:\.\d{1,2})?)/)||t.match(/([\d,]+\.\d{2})/);
   if(am)a=+am[1].replace(/,/g,'');const usd=/\$|USD|דולר/.test(t);
   let m='';const mm=t.match(/(?:בבית העסק|בבית עסק|בעסק|אצל|ב-?בית עסק|at)\s*:?\s*([^,.\n]{2,40}?)(?=\s+(?:בסך|אושרה|בתאריך|בכרטיס|בסכום|ב-\d)|[,.\n]|$)/)||t.match(/\sב-?([A-Za-z][^,.\n]{1,35}?)(?=\s+(?:בסך|אושרה|בתאריך|בכרטיס)|[,.\n]|$)/);
-  if(mm)m=mm[1].trim();const dm=t.match(/(?<![\d.,])(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?(?![\d])/);let d=null;
+  if(mm)m=mm[1].trim();if(!m){const hm=t.match(/(?:ש"ח|ש״ח|שח|₪)\s+ב-?\s*([^.,\n]{2,40}?)(?:\s+בע"?מ|\s+בע״מ)?\s*(?:[.,]|למידע|$)/);if(hm)m=hm[1].trim();}const dm=t.match(/(?<![\d.,])(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?(?![\d])/);let d=null;
   if(dm){const y=dm[3]?(+dm[3]<100?2000+ +dm[3]:+dm[3]):new Date().getFullYear();if(+dm[2]>=1&&+dm[2]<=12&&+dm[1]>=1&&+dm[1]<=31){d=y+'-'+String(+dm[2]).padStart(2,'0')+'-'+String(+dm[1]).padStart(2,'0');if(d>today())d=null;}}
   return a&&a>0?{a,m,d,usd}:null;}
 /* a payment reported by two channels (Apple Pay + SMS) within 20 minutes is one payment */
