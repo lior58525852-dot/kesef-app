@@ -7,10 +7,10 @@ main{max-width:720px;margin:0 auto;padding:32px 20px 60px}h1{font-size:28px;marg
 [lang=en]{direction:ltr;text-align:left}</style></head>
 <body><main>
 <div class="c">
-<h1>מדיניות פרטיות</h1><small>עיר הכסף · עודכן לאחרונה: 14 בדצמבר 2026</small>
+<h1>מדיניות פרטיות</h1><small>עיר הכסף · עודכן לאחרונה: 21 בדצמבר 2026</small>
 
 <h2>בקצרה</h2>
-<p>עיר הכסף היא אפליקציה אישית לניהול הוצאות והכנסות. אין לה שרת משלה, אין בה הרשמה, ואין בה פרסומות או כלי מעקב. כל הנתונים נשמרים במכשיר שלך.</p>
+<p>עיר הכסף היא אפליקציה אישית לניהול הוצאות והכנסות. אין בה הרשמה, ואין בה פרסומות או כלי מעקב. הנתונים נשמרים במכשיר שלך. רק אם מפעילים רישום אוטומטי, תשלומים עוברים דרך השרת שלנו בדרך לאפליקציה.</p>
 
 <h2>איזה מידע נשמר ואיפה</h2>
 <ul>
@@ -20,26 +20,29 @@ main{max-width:720px;margin:0 auto;padding:32px 20px 60px}h1{font-size:28px;marg
 
 <h2>חיבורים שאתה מפעיל בעצמך (לא חובה)</h2>
 <ul>
+<li><b>רישום אוטומטי (Apple Pay, SMS, Claude)</b>: האייפון או Claude שולחים לשרת את הסכום, שם העסק או נוסח הודעת ה-SMS. הרשומה ממתינה שם עד שהאפליקציה מושכת אותה, ואז נמחקת. מה שלא נמשך נמחק אחרי 30 יום. אין שם, מייל או טלפון: כל מכשיר מזוהה לפי קוד סודי אקראי, ובשרת נשמרת רק טביעה שלו. השרת נמצא באירופה ומופעל על ידי Supabase.</li>
+<li><b>יומן</b>: אם הדבקת קישור iCal, השרת קורא את היומן ומעביר אותו לאפליקציה בלי לשמור אותו.</li>
 <li><b>Google Apps Script אישי</b>: אם הגדרת כתובת כזו, האפליקציה קוראת ממנה מילות מפתח מהיומן (לחישוב שכר צפוי) ותשלומי Apple Pay או SMS ששלחת אליה דרך קיצורי הדרך באייפון. הסקריפט רץ בחשבון Google שלך.</li>
 <li><b>GitHub פרטי</b>: אם הגדרת סנכרון, הגדרות מוצפנות (AES-256) נקראות מהמאגר הפרטי שלך. המפתח נשאר רק במכשיר שלך.</li>
 <li><b>ייבוא דף פירוט וצילום קבלות</b>: הקובץ או התמונה נקראים ומעובדים במכשיר עצמו. ספריות הקריאה (SheetJS לקבצים ו-Tesseract לזיהוי טקסט בקבלות) נטענות מ-cdn.jsdelivr.net, והתוכן עצמו לא נשלח לשום מקום.</li>
 </ul>
 
 <h2>מה אנחנו לא עושים</h2>
-<ul><li>לא אוספים, לא מוכרים ולא משתפים מידע אישי עם אף אחד.</li><li>אין אנליטיקס, אין עוגיות פרסום, אין מעקב בין אתרים.</li></ul>
+<ul><li>לא מוכרים ולא משתפים מידע אישי עם אף אחד.</li><li>אין אנליטיקס, אין עוגיות פרסום, אין מעקב בין אתרים.</li></ul>
 
 <h2>הרשאות</h2>
 <p>מצלמה וגלריה: לצילום קבלות ותלושים, רק כשאתה לוחץ על כפתור הצילום. מיקרופון: להקלטת הוצאה בקול, רק כשאתה לוחץ על כפתור ההקלטה.</p>
 
 <h2>מחיקת מידע</h2>
-<p>מההגדרות באפליקציה אפשר למחוק את כל הנתונים. אפשר גם למחוק את האפליקציה או לנקות את נתוני האתר בדפדפן. כיוון שאין שרת, אחרי המחיקה לא נשאר עותק אצלנו.</p>
+<p>מההגדרות באפליקציה אפשר למחוק את כל הנתונים. אפשר גם למחוק את האפליקציה או לנקות את נתוני האתר בדפדפן. המחיקה מההגדרות מוחקת גם רשומות שממתינות בשרת.</p>
 </div>
 
 <hr>
 <div class="c" lang="en">
-<h1>Privacy Policy</h1><small>Money City · Last updated: December 14, 2026</small>
-<p>Money City is a personal expense and income tracker. It has no backend server, no account sign-up, no ads and no analytics or tracking. All data (expenses, incomes, budgets, receipt and payslip photos, backups) is stored only on your device (localStorage / IndexedDB).</p>
+<h1>Privacy Policy</h1><small>Money City · Last updated: December 21, 2026</small>
+<p>Money City is a personal expense and income tracker. It has no account sign-up, no ads and no analytics or tracking. Your data (expenses, incomes, budgets, receipt and payslip photos, backups) is stored on your device (localStorage / IndexedDB).</p>
+<p>If you turn on automatic logging (Apple Pay, SMS or Claude), the amount and merchant, or the SMS text, are sent to our server (Supabase, EU) and wait there until your app collects them, then they are deleted. Uncollected items are deleted after 30 days. No name, email or phone number is stored; devices are identified by a hashed random code. Calendar links are read through the server and not stored.</p>
 <p>Optional connections that you set up yourself: (1) your own Google Apps Script URL, used to read calendar keywords and Apple Pay / SMS payment notices that your iPhone Shortcuts send to it; (2) your own private GitHub repository, from which AES-256 encrypted settings are read with a key that stays on your device. Card statements and receipt photos are processed on the device; the reading libraries (SheetJS, Tesseract) are loaded from cdn.jsdelivr.net and your content is never uploaded.</p>
-<p>We do not collect, sell or share personal data. Camera, photo library and microphone are used only when you tap the matching button. You can delete all data from the app settings or by removing the app or clearing site data.</p>
+<p>We do not sell or share personal data. Camera, photo library and microphone are used only when you tap the matching button. You can delete all data from the app settings or by removing the app or clearing site data. Deleting from the settings also clears items waiting on the server.</p>
 </div>
 </main></body></html>
