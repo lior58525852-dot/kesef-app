@@ -174,7 +174,7 @@ const today=()=>ymd(new Date());const curM=()=>today().slice(0,7);
 const dim=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const dd=d=>{const x=new Date(d+'T12:00:00');return x.getDate()+'/'+(x.getMonth()+1);};
 const MN=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
-const VERSION='2.3';
+const VERSION='2.4';
 const API='https://kzqqmcmflkbeiuytcuql.supabase.co/functions/v1/app'; // shared inbox: payments wait here until this device pulls them
 const DEF_CATS=[
  {id:'sup',ic:'🛒',n:'סופר',b:1200,bld:'market'},{id:'rest',ic:'🍽️',n:'אוכל בחוץ',b:600,habit:1,bld:'cafe'},{id:'del',ic:'🛵',n:'משלוחים',b:200,habit:1,bld:'kiosk'},
@@ -780,7 +780,7 @@ async function opsPull(force){let tk=null,pw=null;try{tk=localStorage.getItem('s
   try{const r=await fetch('https://api.github.com/repos/lior58525852-dot/kesef/contents/sync/v2/ops.json?ref=main',{cache:'no-store',headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github.raw'}});if(!r.ok){D.opsErr='GitHub '+r.status;return 0;}D.opsT=Date.now();const o=await r.json();
     const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));const S=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(o.iv)},await seedKey(pw),b(o.ct))));
     D.opsDone=D.opsDone||[];let n=0;
-    for(const op of S.ops||[]){if(D.opsDone.includes(op.id))continue;
+    for(const op of S.ops||[]){if(D.opsDone.includes(op.id))continue;if(!/^(rec-upsert|cards-set|rec-card|tx-fix|tx-merge|tx-add)$/.test(op.type))continue; // a newer version will do it
       if(op.type==='rec-upsert'){D.rec=D.rec||[];const re=new RegExp(op.match,'i');const ex=D.rec.find(r=>re.test(r.n));const c=ex?ex.c:((D.cats.find(c=>new RegExp(op.cat||'מנוי','i').test(c.n))||cat('other')).id);
         if(ex){D.rec=D.rec.filter(r=>r!==ex);if(op.dropForecast){const m=curM();D.tx=D.tx.filter(t=>!(t.src==='recurring'&&re.test(t.n)&&t.d.startsWith(m)&&Math.abs(t.a-ex.a)<1));}}
         D.rec.push({id:'r'+uid(),n:op.rec.n,a:+op.rec.a,day:+op.rec.day||1,c,from:op.rec.from||today()});n++;}
