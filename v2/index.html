@@ -174,7 +174,7 @@ const today=()=>ymd(new Date());const curM=()=>today().slice(0,7);
 const dim=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const dd=d=>{const x=new Date(d+'T12:00:00');return x.getDate()+'/'+(x.getMonth()+1);};
 const MN=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
-const VERSION='2.5';
+const VERSION='2.6';
 const API='https://kzqqmcmflkbeiuytcuql.supabase.co/functions/v1/app'; // shared inbox: payments wait here until this device pulls them
 const DEF_CATS=[
  {id:'sup',ic:'🛒',n:'סופר',b:1200,bld:'market'},{id:'rest',ic:'🍽️',n:'אוכל בחוץ',b:600,habit:1,bld:'cafe'},{id:'del',ic:'🛵',n:'משלוחים',b:200,habit:1,bld:'kiosk'},
@@ -304,7 +304,7 @@ function txForm(t,pre){const e=!!(t&&D.tx.some(x=>x.id===t.id));t=t||{id:uid(),d
    s.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{selC=b.dataset.c;s.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b));});
    s.querySelectorAll('#f-card [data-card]').forEach(b=>b.onclick=()=>{const on=!b.classList.contains('on');s.querySelectorAll('#f-card [data-card]').forEach(x=>x.classList.remove('on'));if(on)b.classList.add('on');});
    $('#f-s').onclick=async()=>{const btn=$('#f-s');if(btn.disabled)return;const a=+$('#f-a').value;if(!(a>0)||a>1e6){$('#f-a').focus();toast(a>1e6?'הסכום גדול מדי':'כמה זה עלה?');return;}const dv=$('#f-d').value;if(dv&&dv>ymd(new Date(Date.now()+400*864e5))){toast('התאריך רחוק מדי');return;}btn.disabled=true;const n=$('#f-n').value.trim();if(!selC)selC=guessCat(n)||'other';if(!D.cats.some(c=>c.id===selC))selC=D.cats[0].id;
-     const o={id:t.id,d:$('#f-d').value||today(),a:Math.round(a*100)/100,c:selC,n,src:t.src||'manual',t:t.t||Date.now()};{const cb=s.querySelector('#f-card .on');if(cb){o.card=cb.dataset.card;if(!e)D.lastCard=o.card;}}if(t.ok)o.ok=t.ok;if(t.ph||t._img)o.ph=1;if(t._img)await IDB.put(t.id,t._img);
+     const o={id:t.id,d:$('#f-d').value||today(),a:Math.round(a*100)/100,c:selC,n,src:t.src||'manual',t:t.t||Date.now()};if(t.pair)o.pair=1;{const cb=s.querySelector('#f-card .on');if(cb){o.card=cb.dataset.card;if(!e)D.lastCard=o.card;}}if(t.ok)o.ok=t.ok;if(t.ph||t._img)o.ph=1;if(t._img)await IDB.put(t.id,t._img);
      if(e)D.tx[D.tx.findIndex(x=>x.id===t.id)]=o;else{if(D.tx.some(x=>x.d===o.d&&x.a===o.a&&x.n===o.n&&x.c===o.c&&Date.now()-(x.t||0)<5000)){closeSheet();return;}D.tx.push(o);}markActive();save();closeSheet();VM=o.d.slice(0,7)===curM()?null:o.d.slice(0,7);go('exp',true);toast(e?'✅ נשמר':`✅ נוספה הוצאה של ${fmt2(o.a)}`);};
    const x=$('#f-x');if(x)x.onclick=()=>{const cur=D.tx.find(z=>z.id===t.id);closeSheet();if(cur)delTx(cur);render();};});}
 /* photo → OCR (on the device) */
@@ -551,11 +551,11 @@ function inboxPull(){return PULLING||(PULLING=inboxPull0().finally(()=>{PULLING=
 async function inboxPull0(){if(!D||!anyConn())return;try{const r=await fetch(inboxUrl(),{cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error);if(!D)return;
     D.sync=Date.now();if(!D.gas)D.syncErr='';D.seen=D.seen||[];let n=0;const done=[];
     (j.items||[]).forEach(it=>{done.push(it.id);const k='s'+it.id;if(D.seen.includes(k))return;D.seen.push(k);const t=it.t||Date.now(),d=ymd(new Date(t));
-      if(it.raw){conn('sms').t=t;const p=parseSms(it.raw);if(!p){D.smsMiss=[{t,raw:it.raw}].concat(D.smsMiss||[]).slice(0,5);return;}if(p.skip||autoDup(p.a,t))return;
+      if(it.raw){conn('sms').t=t;const p=parseSms(it.raw);if(!p&&!/\d/.test(it.raw)){D.smsBad=t;return;}if(p)D.smsBad=0;if(!p){D.smsMiss=[{t,raw:it.raw}].concat(D.smsMiss||[]).slice(0,5);return;}if(p.skip||autoDup(p.a,t,'sms',p.d||d,p.m||'עסקה בכרטיס'))return;
         const o={id:uid(),d:p.d||d,a:p.a,c:guessCat(p.m)||'other',n:(p.m||'עסקה בכרטיס')+(p.usd?' ($)':''),src:'sms',t};const cd=cardFromText(it.raw);if(cd)o.card=cd;D.tx.push(o);n++;return;}
       const x=amt(it.a);if(!(x.a>0))return;const m=String(it.m||''),cl=it.s==='claude';conn(cl?'claude':'ap').t=t;
       if(cl&&/^הכנסה/.test(m)){D.inc.push({id:uid(),d,a:x.a,ic:'💰',n:m.replace(/^הכנסה[:：]?\s*/,'')||'הכנסה'});n++;return;}
-      if(!cl&&autoDup(x.a,t))return;D.tx.push({id:uid(),d,a:x.a,c:guessCat(m)||'other',n:(m||(cl?'הוצאה':'Apple Pay'))+(x.usd?' ($)':''),src:cl?'claude':'applepay',t});n++;});
+      if(!cl&&autoDup(x.a,t,'applepay',d,m||'Apple Pay'))return;D.tx.push({id:uid(),d,a:x.a,c:guessCat(m)||'other',n:(m||(cl?'הוצאה':'Apple Pay'))+(x.usd?' ($)':''),src:cl?'claude':'applepay',t});n++;});
     D.seen=D.seen.slice(-600);save();
     if(done.length){persist();fetch(inboxUrl()+'&ids='+done.join(','),{method:'DELETE'}).catch(()=>{});}
     if(n)toast(n===1?'📲 נוספה רשומה אוטומטית':`📲 נוספו ${n} רשומות אוטומטית`);if(done.length&&!$('#sheet').classList.contains('on'))render();}catch(e){if(D&&!D.gas&&!LEAVING){D.syncErr='אין חיבור לשרת';save();}}}
@@ -739,8 +739,9 @@ function parseSms(text){const t=String(text||'').replace(/\s+/g,' ').trim();if(!
   if(mm)m=mm[1].trim();if(!m){const hm=t.match(/(?:ש"ח|ש״ח|שח|₪)\s+ב-?\s*([^.,\n]{2,40}?)(?:\s+בע"?מ|\s+בע״מ)?\s*(?:[.,]|למידע|$)/);if(hm)m=hm[1].trim();}const dm=t.match(/(?<![\d.,])(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?(?![\d])/);let d=null;
   if(dm){const y=dm[3]?(+dm[3]<100?2000+ +dm[3]:+dm[3]):new Date().getFullYear();if(+dm[2]>=1&&+dm[2]<=12&&+dm[1]>=1&&+dm[1]<=31){d=y+'-'+String(+dm[2]).padStart(2,'0')+'-'+String(+dm[1]).padStart(2,'0');if(d>today())d=null;}}
   return a&&a>0?{a,m,d,usd}:null;}
-/* a payment reported by two channels (Apple Pay + SMS) within 20 minutes is one payment */
-function autoDup(a,t){return D.tx.some(x=>(x.src==='applepay'||x.src==='sms')&&Math.abs(x.a-a)<0.01&&Math.abs((x.t||0)-t)<20*60e3);}
+/* the same payment reported by both Apple Pay and SMS is one: each report pairs with one from the other channel (same amount, same day) */
+function autoDup(a,t,src,d,n){if(D.tx.some(x=>x.src===src&&Math.abs(x.a-a)<0.01&&Math.abs((x.t||0)-t)<5*60e3&&normN(x.n)===normN(n)))return true; // the phone reported it twice
+  const x=D.tx.find(x=>(x.src==='applepay'||x.src==='sms')&&x.src!==src&&!x.pair&&Math.abs(x.a-a)<0.01&&(Math.abs((x.t||0)-t)<20*60e3||(d&&x.d===d)));if(x)x.pair=1;return !!x;}
 /* ========== PERSONAL APPS SCRIPT FEED (calendar keywords + Apple Pay inbox) ========== */
 function gasLines(txt){const out=[];String(txt||'').split(/\n/).forEach(l=>{const p=l.split('|');if(p.length<2||!/^\d{4}-\d{2}-\d{2}/.test(p[0]))return;const all=/yes/i.test(p[3]||'');
   const sd=p[0].slice(0,10),ed=p[1].slice(0,10);if(all&&ed>sd){let d=new Date(sd+'T12:00:00');const end=new Date(ed+'T12:00:00');end.setDate(end.getDate()-1);while(d<=end){out.push({d:ymd(d),tm:'',te:'',t:p[2]||''});d.setDate(d.getDate()+1);}return;}
@@ -749,8 +750,8 @@ async function gasPull(force){const g=D.gas;if(!g)return;if(!force&&Date.now()-(
   try{const r=await fetch(g+(g.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});const j=await r.json();if(!j||j.error)throw new Error(j&&j.error||'feed');
     D.sync=Date.now();D.syncErr='';let ch=false;if(typeof j.lines==='string'){if(j.lines!==D.cal.raw){D.cal.ev=gasLines(j.lines);D.cal.raw=j.lines;ch=true;}D.cal.t=Date.now();D.cal.err='';}
     let n=0;D.seen=D.seen||[];let skip=0;(j.inbox||[]).forEach(it=>{if(!it||!it.id||D.seen.includes('g'+it.id))return;D.seen.push('g'+it.id);
-      if(it.raw){const p=parseSms(it.raw);if(!p||p.skip){skip++;return;}const tt=it.t||Date.now();if(autoDup(p.a,tt))return;{const o={id:uid(),d:p.d||ymd(new Date(tt)),a:p.a,c:guessCat(p.m)||'other',n:(p.m||'עסקה בכרטיס')+(p.usd?' ($)':''),src:'sms',t:tt};const cd=cardFromText(it.raw);if(cd)o.card=cd;D.tx.push(o);}n++;return;}
-      const x=amt(it.a);if(!(x.a>0))return;if(autoDup(x.a,it.t||0))return;
+      if(it.raw){const p=parseSms(it.raw);if(!p||p.skip){skip++;return;}const tt=it.t||Date.now();if(autoDup(p.a,tt,'sms',p.d||ymd(new Date(tt)),p.m||'עסקה בכרטיס'))return;{const o={id:uid(),d:p.d||ymd(new Date(tt)),a:p.a,c:guessCat(p.m)||'other',n:(p.m||'עסקה בכרטיס')+(p.usd?' ($)':''),src:'sms',t:tt};const cd=cardFromText(it.raw);if(cd)o.card=cd;D.tx.push(o);}n++;return;}
+      const x=amt(it.a);if(!(x.a>0))return;if(autoDup(x.a,it.t||0,'applepay',ymd(new Date(it.t||Date.now())),it.m||'Apple Pay'))return;
       D.tx.push({id:uid(),d:ymd(new Date(it.t||Date.now())),a:x.a,c:guessCat(it.m)||'other',n:it.m||'Apple Pay',src:'applepay',t:it.t||Date.now()});n++;});
     D.seen=D.seen.slice(-600);save();if(n)toast(`📲 נוספו ${n} תשלומים אוטומטית`);if(n||(ch&&(PAGE==='inc'||PAGE==='ins')))render();}catch(e){if(LEAVING||!D)return;D.cal.err=String(e.message||e);D.syncErr='אין חיבור';save();}}
 
@@ -855,24 +856,25 @@ function iphoneOnly(t){sheet(`<h2>${t}</h2><p>החיבור הזה עובד רק 
 function smsSheet(){if(ANDROID)return iphoneOnly('💬 SMS מחברת האשראי');const miss=D.smsMiss||[];sheet(`<h2>💬 SMS מחברת האשראי</h2><p class="sub">חברת האשראי שולחת SMS על קנייה, והאייפון מעביר אותו לאפליקציה. מתאים לתשלום בכרטיס הפיזי ובאינטרנט.</p>
   ${stepsHtml(['באתר או באפליקציה של חברת האשראי מפעילים <b>SMS על כל עסקה</b>. אם אפשר לבחור סכום מינימום, בוחרים את הנמוך ביותר.',
    'באייפון: <b>קיצורי דרך</b> (Shortcuts) ← <b>אוטומציה</b> ← <b>＋</b> ← <b>הודעה</b> (Message).',
-   'ב"ההודעה מכילה" (Message Contains) כותבים <b>עסקה</b>. בוחרים <b>הפעל מיד</b> (Run Immediately) ← הבא ← אוטומציה ריקה חדשה.',
-   'מוסיפים את הפעולה <b>קבלת התוכן של URL</b> (Get Contents of URL), ומדביקים בה את הכתובת:<br>'+copyBtn('cn-c1','העתקת הכתובת'),
-   'לוחצים על החץ ליד הכתובת. שיטה (Method): <b>POST</b>. גוף הבקשה: <b>JSON</b>.',
-   'הוספת שדה ← <b>טקסט</b>. במפתח כותבים <b dir="ltr">raw</b>, ובערך בוחרים <b>קלט הקיצור</b> (Shortcut Input). ✓ וסיימנו.'])}
+   'ב"ההודעה מכילה" (Message Contains) כותבים <b>עסקה</b>. בוחרים <b>הפעל מיד</b> (Run Immediately) ← <b>הבא</b> (Next) ← <b>יצירת קיצור חדש</b> (Create New Shortcut).',
+   'מחפשים ומוסיפים את הפעולה <b dir="ltr">URL Encode</b> (קידוד URL). בשדה שלה בוחרים <b>קלט הקיצור</b> (Shortcut Input), לוחצים עליו ובוחרים <b>תוכן</b> (Content).',
+   'מתחתיה מוסיפים את הפעולה <b dir="ltr">Get Contents of URL</b> (קבלת התוכן של URL), לוחצים על המילה URL ומדביקים:<br>'+copyBtn('cn-c1','העתקת הכתובת'),
+   'מיד אחרי הכתובת, בשורה שמעל המקלדת, בוחרים <b dir="ltr">URL Encoded Text</b>. לוחצים ✓ וסיימנו.'])}
   ${connBox('sms','SMS')}
+  ${D.smsBad?'<div class="warnbox" style="margin-top:10px">⚠️ הגיעה הודעה קטועה. כנראה חסרה הפעולה URL Encode (צעד 4).</div>':''}
   ${miss.length?`<details class="small" style="margin-top:12px"><summary><b>⚠️ ${miss.length===1?'הודעה אחת שלא הצלחתי לקרוא':miss.length+' הודעות שלא הצלחתי לקרוא'}</b></summary>${miss.map(x=>`<p style="margin:8px 0">${esc(x.raw)}</p>`).join('')}<p>אם זו קנייה, מוסיפים אותה ידנית ב-＋.</p></details>`:''}
   <details class="small" style="margin-top:12px"><summary><b>האפליקציה תבין את ההודעות שלי?</b></summary><p>מדביקים כאן SMS אמיתי ורואים. זו רק בדיקה, שום דבר לא נרשם.</p><textarea class="in" id="sm-t" rows="3" placeholder="אושרה עסקה בסך 250.00 ש&quot;ח ב..."></textarea><div id="sm-r" style="margin-top:6px"></div></details>
   <details class="small" style="margin-top:12px"><summary><b>מה לא נכנס לבד?</b></summary><p>עסקה שחברת האשראי לא שולחת עליה SMS. זה קורה הרבה בתחנות דלק. אותן מוסיפים ב-＋, או בייבוא פירוט פעם בחודש.</p></details>${KEYNOTE}`,()=>{
-  conn('sms').on=1;save();$('#cn-c1').onclick=()=>copy(inboxUrl());connBind('sms',smsSheet);
+  conn('sms').on=1;save();$('#cn-c1').onclick=()=>copy(inboxUrl()+'&raw=');connBind('sms',smsSheet);
   $('#sm-t').oninput=()=>{const p=parseSms($('#sm-t').value);$('#sm-r').innerHTML=!p?'לא זוהה סכום':p.skip?'⏭️ '+p.skip+' (לא נרשם)':`✅ זוהה: <b>${fmt2(p.a)}</b>${p.m?' · '+esc(p.m):''}${p.d?' · '+dd(p.d):''} · קטגוריה: ${esc(cat(guessCat(p.m)||'other').n)}`;};});}
 function apSheet(){if(D.gas)return sheet(`<h2>📲 Apple Pay</h2><p>✅ מחובר. כל תשלום בהצמדת הטלפון נכנס לבד.</p><p class="small muted">תשלום במשאבת דלק לא תמיד מפעיל את האוטומציה. אותו מוסיפים ב-＋.</p><button class="btn" onclick="closeSheet()">סגירה</button>`);
   if(ANDROID)return iphoneOnly('📲 Apple Pay');sheet(`<h2>📲 Apple Pay</h2><p class="sub">מגדירים פעם אחת, בערך 2 דקות. מאז כל תשלום בהצמדת הטלפון נרשם לבד.</p>
   ${stepsHtml(['באייפון: <b>קיצורי דרך</b> (Shortcuts) ← <b>אוטומציה</b> ← <b>＋</b> ← <b>Wallet</b> (באייפון ישן: Transaction).',
-   'מסמנים את הכרטיסים. בוחרים <b>הפעל מיד</b> (Run Immediately) ← הבא ← אוטומציה ריקה חדשה.',
-   'מוסיפים את הפעולה <b>קבלת התוכן של URL</b> (Get Contents of URL), ומדביקים בה את חלק 1:<br>'+copyBtn('cn-c1','העתקת חלק 1'),
-   'מיד אחריו, בשורה שמעל המקלדת: <b>קלט הקיצור</b> (Shortcut Input). לוחצים עליו ובוחרים <b>סכום</b> (Amount).',
+   'מסמנים את הכרטיסים. בוחרים <b>הפעל מיד</b> (Run Immediately) ← <b>הבא</b> (Next) ← <b>יצירת קיצור חדש</b> (Create New Shortcut).',
+   'מחפשים ומוסיפים את הפעולה <b dir="ltr">Get Contents of URL</b> (קבלת התוכן של URL), לוחצים על המילה URL ומדביקים:<br>'+copyBtn('cn-c1','העתקת חלק 1'),
+   'בשורה שמעל המקלדת גוללים עד הסוף ובוחרים <b>קלט הקיצור</b> (Shortcut Input). לוחצים עליו בתוך הכתובת ובוחרים <b>סכום</b> (Amount).',
    'מיד אחריו מדביקים את חלק 2:<br>'+copyBtn('cn-c2','העתקת חלק 2'),
-   'שוב <b>קלט הקיצור</b>, והפעם בוחרים <b>סוחר</b> (Merchant). ✓ וסיימנו.'])}
+   'מוסיפים שוב <b>קלט הקיצור</b>, לוחצים עליו, והפעם בוחרים <b>סוחר</b> (Merchant). ✓ וסיימנו.'])}
   ${connBox('ap','תשלום')}
   <details class="small" style="margin-top:12px"><summary><b>מה לא נכנס לבד?</b></summary><p>קנייה באינטרנט, תשלום בכרטיס הפיזי, ולרוב גם משאבות דלק. לרובם מתאים החיבור של SMS.</p></details>${KEYNOTE}`,()=>{
   conn('ap').on=1;save();$('#cn-c1').onclick=()=>copy(inboxUrl()+'&a=');$('#cn-c2').onclick=()=>copy('&m=');connBind('ap',apSheet);});}
