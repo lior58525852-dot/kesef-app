@@ -174,6 +174,7 @@ const today=()=>ymd(new Date());const curM=()=>today().slice(0,7);
 const dim=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const dd=d=>{const x=new Date(d+'T12:00:00');return x.getDate()+'/'+(x.getMonth()+1);};
 const MN=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const VERSION='2.3';
 const API='https://kzqqmcmflkbeiuytcuql.supabase.co/functions/v1/app'; // shared inbox: payments wait here until this device pulls them
 const DEF_CATS=[
  {id:'sup',ic:'🛒',n:'סופר',b:1200,bld:'market'},{id:'rest',ic:'🍽️',n:'אוכל בחוץ',b:600,habit:1,bld:'cafe'},{id:'del',ic:'🛵',n:'משלוחים',b:200,habit:1,bld:'kiosk'},
@@ -262,7 +263,7 @@ function render0(){const m=$('#main');
   if(PAGE==='set'){m.innerHTML=setHtml();bindSet();}}
 function ago(t){if(!t)return 'עוד לא';const m=Math.round((Date.now()-t)/60000);return m<1?'עכשיו':m<60?`לפני ${m} דק׳`:m<1440?`לפני ${Math.round(m/60)} שע׳`:`לפני ${Math.round(m/1440)} ימים`;}
 function syncPill(){if(!anyConn())return '';const t=D.sync||0,e=D.syncErr;return `<button class="syncp" id="syncp">${e?'⚠️ לא התעדכן':'🔄 רישום אוטומטי'} · ${ago(t)}</button>`;}
-async function syncNow(){const b=$('#syncp');if(b)b.textContent='⏳ מתעדכן…';const n0=D.tx.length;const [,,nOps]=await Promise.all([gasPull(true),inboxPull(),opsPull(true)]);const n=D.tx.length-n0;render();toast(D.syncErr?'⚠️ '+D.syncErr:D.opsErr?'⚠️ עדכונים: '+D.opsErr:(n||nOps)?`✅ נוספו ${n}${nOps?' · עודכנו '+nOps+' הגדרות':''}`:'✅ הכול מעודכן. אין תשלומים חדשים');}
+async function syncNow(){checkUpdate(true);const b=$('#syncp');if(b)b.textContent='⏳ מתעדכן…';const n0=D.tx.length;const [,,nOps]=await Promise.all([gasPull(true),inboxPull(),opsPull(true)]);const n=D.tx.length-n0;render();toast(D.syncErr?'⚠️ '+D.syncErr:D.opsErr?'⚠️ עדכונים: '+D.opsErr:(n||nOps)?`✅ נוספו ${n}${nOps?' · עודכנו '+nOps+' הגדרות':''}`:'✅ הכול מעודכן. אין תשלומים חדשים');}
 function dayName(d){const t=today(),y=ymd(new Date(Date.now()-864e5));if(d===t)return 'היום';if(d===y)return 'אתמול';return DFL.format(new Date(d+'T12:00:00'));}
 /* ========== CARDS: which card (or cash) each expense was paid with ========== */
 const DEF_CARDS=[{id:'debit',n:'דביט',ic:'💳',kw:''},{id:'credit',n:'אשראי',ic:'💎',kw:''},{id:'cash',n:'מזומן / ביט',ic:'💵',kw:''}];
@@ -785,6 +786,7 @@ async function opsPull(force){let tk=null,pw=null;try{tk=localStorage.getItem('s
         D.rec.push({id:'r'+uid(),n:op.rec.n,a:+op.rec.a,day:+op.rec.day||1,c,from:op.rec.from||today()});n++;}
       if(op.type==='cards-set'){cards();for(const c of op.cards||[]){const ex=D.cards.find(x=>x.id===c.id);if(ex)Object.assign(ex,c);else D.cards.push({...c});}if(op.apCard)D.apCard=op.apCard;n++;}
       if(op.type==='rec-card'){const re=new RegExp(op.match,'i');(D.rec||[]).forEach(r=>{if(re.test(r.n))r.card=op.card;});D.tx.forEach(t=>{if(t.src==='recurring'&&re.test(t.n||'')&&!t.card)t.card=op.card;});n++;}
+      if(op.type==='tx-fix'){const re=new RegExp(op.match,'i');const t=D.tx.find(t=>re.test(t.n||'')&&Math.abs(t.a-op.a)<0.01&&t.d>=op.from&&t.d<=op.to);if(t){Object.assign(t,op.set);n++;}}
       if(op.type==='tx-merge'){const used=new Set();for(const it of op.items||[]){const dd=new Date(it.d);let best=null,bd=1e9;
           for(const t of D.tx){if(used.has(t.id)||Math.abs(t.a-it.a)>=0.5)continue;const df=Math.abs(new Date(t.d)-dd);if(df>3*864e5)continue;const sc=df+(normN(t.n).slice(0,4)&&normN(it.n).toLowerCase().includes(normN(t.n).slice(0,4))?0:5*864e5);if(sc<bd){best=t;bd=sc;}}
           if(best){used.add(best.id);if(!best.card)best.card=op.card;best.ok=1;continue;}
@@ -821,7 +823,7 @@ function setHtml(){return `<div class="ptop"><div class="t">הגדרות</div></
  <div class="card"><h3>🔒 פרטיות</h3><p class="small muted" style="margin:0;line-height:1.7">הנתונים והתמונות נשמרים רק בטלפון. אם מפעילים רישום אוטומטי, כל תשלום ממתין בשרת עד שהאפליקציה מושכת אותו, ואז נמחק משם (ולכל היותר אחרי 30 יום). קבלות ותלושים נקראים בטלפון עצמו.</p>
   <div class="li" onclick="location.href='privacy.html'"><div class="ic">📄</div><div class="t"><b>מדיניות פרטיות</b><span>מה נשמר ואיפה</span></div><div class="v muted">›</div></div>
   <div class="li" onclick="wipeAll()"><div class="ic">⚠️</div><div class="t"><b style="color:#dc2626">מחיקת כל הנתונים</b><span>מוחק הכול מהמכשיר הזה. כדאי לגבות קודם</span></div><div class="v muted">›</div></div></div>
- <p class="small muted" style="text-align:center">עיר הכסף · גרסה 2.2</p>`;}
+ <p class="small muted" style="text-align:center">עיר הכסף · גרסה ${VERSION}</p>`;}
 async function wipeAll(){if(!confirm('למחוק את כל ההוצאות, ההכנסות, התמונות וההגדרות מהמכשיר הזה?'))return;if(!confirm('בטוח? אי אפשר לבטל את זה.'))return;
   if(D.conn)try{await fetch(inboxUrl()+'&all=1',{method:'DELETE'});}catch(e){}
   try{Object.keys(localStorage).filter(k=>/^mc-|^kesef-export/.test(k)).forEach(k=>localStorage.removeItem(k));}catch(e){}
@@ -927,12 +929,22 @@ function profileSheet(){const p=D.profile;let em=p.emoji;sheet(`<h2>הפרופי
   $('#p-s').onclick=()=>{const n=$('#p-n').value.trim();if(!n)return;p.name=n.slice(0,24);p.emoji=em;save();closeSheet();render();toast('✅ עודכן');};});}
 
 /* ========== BOOT ========== */
-function start(){$('#onb').classList.add('hide');['#app','#tabs'].forEach(s=>$(s).classList.remove('hide'));markActive();try{recApply();}catch(e){}go(PAGE);setTimeout(autoBackup,3000);const later=window.requestIdleCallback||(f=>setTimeout(f,250));later(()=>{opsPull(false).then(n=>{if(n)toast('🔄 עודכנו '+n+' הגדרות');});const x=oldExport();if(x&&x.t>(D.impT||0)){const r=importOld(x);if(r.nt+r.ni+r.nh){toast(`📥 עודכן מהאפליקציה הקודמת: ${r.nt+r.nh} הוצאות, ${r.ni} הכנסות`);render();}}inboxPull();calPull(false);});if(!D.seeded&&oldExport())seedPull().then(n=>{if(n){toast(`📎 נוספו ${n} הכנסות עם תלושים`);render();}calPull(true);});}
+function start(){$('#onb').classList.add('hide');['#app','#tabs'].forEach(s=>$(s).classList.remove('hide'));markActive();try{recApply();}catch(e){}go(PAGE);setTimeout(autoBackup,3000);const later=window.requestIdleCallback||(f=>setTimeout(f,250));later(()=>{{const nv=D.ver!==VERSION;D.ver=VERSION;save();opsPull(nv).then(n=>{if(n)toast('🔄 עודכנו '+n+' הגדרות');});}setTimeout(checkUpdate,4000);const x=oldExport();if(x&&x.t>(D.impT||0)){const r=importOld(x);if(r.nt+r.ni+r.nh){toast(`📥 עודכן מהאפליקציה הקודמת: ${r.nt+r.nh} הוצאות, ${r.ni} הכנסות`);render();}}inboxPull();calPull(false);});if(!D.seeded&&oldExport())seedPull().then(n=>{if(n){toast(`📎 נוספו ${n} הכנסות עם תלושים`);render();}calPull(true);});}
 function netBar(){let b=$('#net');if(!b){b=document.createElement('div');b.id='net';b.textContent='📴 אין אינטרנט. הכול נשמר בטלפון, ויסונכרן כשהחיבור יחזור';document.body.appendChild(b);}b.classList.toggle('on',!navigator.onLine);}
 addEventListener('offline',netBar);addEventListener('online',()=>{netBar();if(D){inboxPull();calPull(true);opsPull(false);}});
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update-ready'){let b=$('#upd');if(!b){b=document.createElement('button');b.id='upd';b.textContent='✨ יש גרסה חדשה · לחיצה לעדכון';b.onclick=()=>{persist();location.reload();};document.body.appendChild(b);}}});
+/* Updates: an app on the home screen can stay in memory for days, so check on every return, and switch over by itself when nothing is being typed. */
+let UPD_T=0,UPD_NEW='';
+const busy=()=>$('#sheet').classList.contains('on')||!!$('#viewer')||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'');
+async function checkUpdate(force){if(!/^https?:$/.test(location.protocol)||!navigator.onLine||(!force&&Date.now()-UPD_T<10*60e3))return false;UPD_T=Date.now();
+  try{const r=await fetch('./?v='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const t=await r.text();const v=(t.match(/const VERSION='([\d.]+)'/)||[])[1];if(!v||v===VERSION)return false;
+    if(window.caches)for(const k of await caches.keys())if(/^mc-v/.test(k))await(await caches.open(k)).put('./',new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    UPD_NEW=v;applyUpdate();return true;}catch(e){return false;}}
+function applyUpdate(){if(!UPD_NEW)return;let last='';try{last=sessionStorage.getItem('mc-upd')||'';}catch(e){}
+  if(!busy()&&last!==UPD_NEW){try{sessionStorage.setItem('mc-upd',UPD_NEW);}catch(e){}persist();location.reload();return;}
+  let b=$('#upd');if(!b){b=document.createElement('button');b.id='upd';b.textContent='✨ יש גרסה חדשה · לחיצה לעדכון';b.onclick=()=>{persist();location.reload();};document.body.appendChild(b);}}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update-ready')checkUpdate(true);});
 window.addEventListener('error',e=>{console.error(e.error||e.message);});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D){markActive();inboxPull();calPull(false);}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D){checkUpdate();markActive();inboxPull();calPull(false);}});
 (function boot(){const t0=Date.now();load();if(D){D.inc=D.inc||[];$('#sp-hi').textContent='שלום '+D.profile.name+' '+D.profile.emoji;}
   if(D&&D.profile)start();else onb();requestAnimationFrame(()=>{$('#splash').classList.add('out');setTimeout(()=>{const s=$('#splash');s&&s.remove();},420);});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});})();
