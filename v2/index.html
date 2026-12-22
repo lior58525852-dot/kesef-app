@@ -139,6 +139,9 @@ input[type=range]{width:100%;accent-color:var(--inc)}
 body{background:#eef0f6}}
 .stp{list-style:none;counter-reset:s;margin:14px 0 0;padding:0}.stp li{counter-increment:s;display:flex;gap:12px;padding:0 0 16px;line-height:1.65;font-size:15.5px}.stp li:before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--accS);color:var(--acc);font-weight:800;display:grid;place-items:center;font-size:14px}
 .cpy{margin-top:8px}.cst{background:#fff7ed;color:#9a3412;border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.6}.cst.ok{background:#ecfdf5;color:#065f46}#sheet details p{line-height:1.65}
+.pbar{height:8px;border-radius:9px;background:#e8eaf2;overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;background:var(--acc);border-radius:9px;transition:width .3s}
+.gb{display:grid;grid-template-columns:128px 1fr 62px;align-items:center;gap:10px;padding:9px 6px;border-radius:12px;font-size:14.5px;cursor:pointer}.gb.on{background:var(--accS)}.gb .pbar{margin:0}.gb b{text-align:left}
+.ied{background:#f3f4f6;border-radius:16px;padding:12px;margin:8px 0}.ied .in{margin-top:6px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:12.5px;color:var(--mut);margin-top:8px}.attl{display:flex;gap:10px;align-items:flex-start;background:var(--accS);border-radius:14px;padding:12px;margin-top:10px;font-size:14.5px;line-height:1.5}.attl input{width:22px;height:22px;flex:none}.note.good{background:#ecfdf5;color:#065f46}
 .cchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.cchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:650;color:var(--ink)}.cchip.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .cfilt{display:flex;gap:8px;overflow-x:auto;margin:10px 0 4px;padding-bottom:2px;scrollbar-width:none}.cfilt::-webkit-scrollbar{display:none}.cfilt button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:650;color:#374151;white-space:nowrap}.cfilt button.on{background:#111827;border-color:#111827;color:#fff}
 </style>
@@ -174,7 +177,7 @@ const today=()=>ymd(new Date());const curM=()=>today().slice(0,7);
 const dim=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const dd=d=>{const x=new Date(d+'T12:00:00');return x.getDate()+'/'+(x.getMonth()+1);};
 const MN=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
-const VERSION='2.6';
+const VERSION='2.7';
 const API='https://kzqqmcmflkbeiuytcuql.supabase.co/functions/v1/app'; // shared inbox: payments wait here until this device pulls them
 const DEF_CATS=[
  {id:'sup',ic:'🛒',n:'סופר',b:1200,bld:'market'},{id:'rest',ic:'🍽️',n:'אוכל בחוץ',b:600,habit:1,bld:'cafe'},{id:'del',ic:'🛵',n:'משלוחים',b:200,habit:1,bld:'kiosk'},
@@ -253,10 +256,11 @@ function render0(){const m=$('#main');
     h+=I.length?`<div class="day"><span>כל ההכנסות</span></div><div class="list">${I.map(x=>`<div class="it" data-inc="${x.id}"><div class="ic">${x.ic||'💰'}</div><div class="t"><b>${esc(x.n||'הכנסה')}</b><span>${dayName(x.d)}${x.att?' · 📎 תלוש מצורף':''}</span></div><div class="v inc">+${fmt2(x.a)}</div></div>`).join('')}</div>`
       :`<div class="empty"><div class="e">💰</div><b>עוד אין הכנסות ${vm()===curM()?'החודש':'בחודש הזה'}</b>משכורת, מלגה, החזר, עבודה צדדית. לוחצים על ＋ הכנסה</div>`;
     m.innerHTML=h;bindMon();const wc=$('#wk-c');if(wc)wc.onclick=workSheet;$$('[data-inc]').forEach(r=>r.onclick=()=>addInc(D.inc.find(x=>x.id===r.dataset.inc)));}
-  if(PAGE==='ins'){m.innerHTML=`<div class="ptop"><div class="t">תובנות</div></div><div class="seg">${[['city','🏙️ העיר'],['bud','📊 תקציב'],['goals','🎯 יעדים וחובות'],['tm','⏳ מכונת זמן'],['cal','📅 השבוע']].map(([k,n])=>`<button data-ins="${k}" class="${INS===k?'on':''}">${n}</button>`).join('')}</div><div id="insb"></div>`;
+  if(PAGE==='ins'){m.innerHTML=`<div class="ptop"><div class="t">תובנות</div></div><div class="seg">${[['city','🏙️ העיר'],['bud','📊 תקציב'],['sup','🛒 סופר'],['goals','🎯 יעדים וחובות'],['tm','⏳ מכונת זמן'],['cal','📅 השבוע']].map(([k,n])=>`<button data-ins="${k}" class="${INS===k?'on':''}">${n}</button>`).join('')}</div><div id="insb"></div>`;
     $$('[data-ins]').forEach(b=>b.onclick=()=>{INS=b.dataset.ins;render();});const b=$('#insb');
     if(INS==='city'){b.innerHTML=cityCard();cityBind();}
     if(INS==='bud'){b.innerHTML=budCard();bindBud();}
+    if(INS==='sup'){b.innerHTML=grocCard();bindGroc();}
     if(INS==='goals'){b.innerHTML=goalsCard()+debtsCard();bindGoals();bindDebts();}
     if(INS==='tm'){b.innerHTML=tmCard();bindTm();}
     if(INS==='cal')b.innerHTML=calCard();}
@@ -273,7 +277,7 @@ function cardOf(t){if(t.card)return t.card;if(t.src==='applepay')return D.apCard
 function cardFromText(txt){const s=String(txt||'');for(const c of cards()){if(c.kw){try{if(new RegExp(c.kw,'i').test(s))return c.id;}catch(e){}}if(c.l4&&s.includes(c.l4))return c.id;}return '';}
 function cardChips(sel,id){return `<div class="cchips" id="${id}">${cards().map(c=>`<button class="cchip ${c.id===sel?'on':''}" data-card="${c.id}">${c.ic} ${esc(c.n)}</button>`).join('')}</div>`;}
 let CARDF='';
-function txRow(t){const c=cat(t.c);return `<div class="it${t.ok?' ok':''}" data-tx="${t.id}"><div class="ic">${c.ic}${t.ph?'<span class="ph">📷</span>':''}</div><div class="t"><b>${esc(t.n||c.n)}</b><span>${cardOf(t)&&cardById(cardOf(t))?cardById(cardOf(t)).ic+' ':''}${esc(c.n)}${t.src==='sms'?' · 💬 SMS':t.src==='applepay'?' · Apple Pay':t.src==='voice'?' · 🎙️':t.src==='claude'?' · 🤖 Claude':t.src==='recurring'?' · 🔁 קבועה':t.src==='card'?' · 💳 מהפירוט':''}${t.ok?' · ✓ אומת':''}</span></div><div class="v">${fmt2(t.a)}</div></div>`;}
+function txRow(t){const c=cat(t.c);return `<div class="it${t.ok?' ok':''}" data-tx="${t.id}"><div class="ic">${c.ic}${t.items?'<span class="ph">🧾</span>':t.ph?'<span class="ph">📷</span>':''}</div><div class="t"><b>${esc(t.n||c.n)}</b><span>${cardOf(t)&&cardById(cardOf(t))?cardById(cardOf(t)).ic+' ':''}${esc(c.n)}${t.src==='sms'?' · 💬 SMS':t.src==='applepay'?' · Apple Pay':t.src==='voice'?' · 🎙️':t.src==='claude'?' · 🤖 Claude':t.src==='recurring'?' · 🔁 קבועה':t.src==='card'?' · 💳 מהפירוט':''}${t.ok?' · ✓ אומת':''}</span></div><div class="v">${fmt2(t.a)}</div></div>`;}
 
 /* ========== ADD: menu + 4 ways ========== */
 function addMenu(){sheet(`<h2>הוספת הוצאה</h2><p class="sub">איך נוח לך?</p><div class="opts">
@@ -286,7 +290,7 @@ function addMenu(){sheet(`<h2>הוספת הוצאה</h2><p class="sub">איך נ
   s.querySelector('[data-a="voice"]').onclick=voice;s.querySelector('[data-a="man"]').onclick=()=>txForm();});}
 $('#f-cam').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)fromPhoto(f);};$('#f-gal').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)fromPhoto(f);};
 function catsByUse(){const I=idx();if(I.byUse)return I.byUse;const from=ymd(new Date(Date.now()-60*864e5)),n={};for(const t of D.tx)if(t.d>=from)n[t.c]=(n[t.c]||0)+1;return I.byUse=D.cats.slice().sort((a,b)=>(n[b.id]||0)-(n[a.id]||0));}
-function txForm(t,pre){const e=!!(t&&D.tx.some(x=>x.id===t.id));t=t||{id:uid(),d:today(),a:'',c:'',n:'',...(pre||{})};let selC=t.c||'';
+function txForm(t,pre){RC_TO='';const e=!!(t&&D.tx.some(x=>x.id===t.id));t=t||{id:uid(),d:today(),a:'',c:'',n:'',...(pre||{})};let selC=t.c||'';
   sheet(`<h2>${e?'עריכת הוצאה':'הוצאה חדשה'}</h2>
    ${e||t.src==='photo'||t.src==='voice'?'':`<div class="quick"><button data-q="cam">📷 צילום</button><button data-q="gal">🖼️ גלריה</button><button data-q="voice">🎙️ הקלטה</button></div>`}
    <div class="amtw"><i>₪</i><input class="amt" id="f-a" type="number" inputmode="decimal" placeholder="0" value="${t.a}"></div>
@@ -294,7 +298,7 @@ function txForm(t,pre){const e=!!(t&&D.tx.some(x=>x.id===t.id));t=t||{id:uid(),d
    <label class="f">על מה?<input class="in" id="f-n" maxlength="60" value="${esc(t.n)}" placeholder="לדוגמה: קפה, שופרסל, דלק"></label>
    <label class="f">תאריך<input class="in" id="f-d" type="date" value="${t.d}"></label>
    <div class="f">באיזה כרטיס?${cardChips(e?cardOf(t):(t.card||D.lastCard||''),'f-card')}</div>
-   <div id="f-ph"></div><div id="f-st"></div>
+   <div id="f-ph"></div><div id="f-st"></div>${e?`<button class="btn sec" id="f-items" type="button" style="margin-top:12px">🧾 ${t.items?t.items.length+' מוצרים':'פירוט מוצרים מהקבלה'}</button>`:''}
    <button class="btn" id="f-s" style="margin-top:16px">${e?'שמירה':'הוספה'}</button>${e?'<button class="btn red" id="f-x" style="margin-top:8px">מחיקה</button>':''}`,s=>{
    if(t.ph||t._img){const show=src=>{$('#f-ph').innerHTML=`<img class="photo" src="${src}" alt="קבלה">`;};if(t._img)show(t._img);else IDB.get(t.id).then(v=>{if(v)show(v);});}
    if(t._st)$('#f-st').innerHTML=`<div class="status">${t._st}</div>`;
@@ -304,9 +308,10 @@ function txForm(t,pre){const e=!!(t&&D.tx.some(x=>x.id===t.id));t=t||{id:uid(),d
    s.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{selC=b.dataset.c;s.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b));});
    s.querySelectorAll('#f-card [data-card]').forEach(b=>b.onclick=()=>{const on=!b.classList.contains('on');s.querySelectorAll('#f-card [data-card]').forEach(x=>x.classList.remove('on'));if(on)b.classList.add('on');});
    $('#f-s').onclick=async()=>{const btn=$('#f-s');if(btn.disabled)return;const a=+$('#f-a').value;if(!(a>0)||a>1e6){$('#f-a').focus();toast(a>1e6?'הסכום גדול מדי':'כמה זה עלה?');return;}const dv=$('#f-d').value;if(dv&&dv>ymd(new Date(Date.now()+400*864e5))){toast('התאריך רחוק מדי');return;}btn.disabled=true;const n=$('#f-n').value.trim();if(!selC)selC=guessCat(n)||'other';if(!D.cats.some(c=>c.id===selC))selC=D.cats[0].id;
-     const o={id:t.id,d:$('#f-d').value||today(),a:Math.round(a*100)/100,c:selC,n,src:t.src||'manual',t:t.t||Date.now()};if(t.pair)o.pair=1;{const cb=s.querySelector('#f-card .on');if(cb){o.card=cb.dataset.card;if(!e)D.lastCard=o.card;}}if(t.ok)o.ok=t.ok;if(t.ph||t._img)o.ph=1;if(t._img)await IDB.put(t.id,t._img);
+     const o={id:t.id,d:$('#f-d').value||today(),a:Math.round(a*100)/100,c:selC,n,src:t.src||'manual',t:t.t||Date.now()};if(t.pair)o.pair=1;{const cb=s.querySelector('#f-card .on');if(cb){o.card=cb.dataset.card;if(!e)D.lastCard=o.card;}}if(t.ok)o.ok=t.ok;['items','rt','st'].forEach(k=>{if(t[k])o[k]=t[k];});if(t.ph||t._img)o.ph=1;if(t._r&&t._att&&$('#f-att')&&$('#f-att').checked){const x=D.tx.find(z=>z.id===t._att.id);if(x){setItems(x,{...t._r,img:t._img});if(!t._r.items.length)delete x.items;save();closeSheet();VM=null;go('exp',true);toast(`🧾 הקבלה צורפה ל${x.n}`);return;}}
+     if(t._img)await IDB.put(t.id,t._img);if(t._r&&t._r.items.length)setItems(o,{...t._r,img:null});
      if(e)D.tx[D.tx.findIndex(x=>x.id===t.id)]=o;else{if(D.tx.some(x=>x.d===o.d&&x.a===o.a&&x.n===o.n&&x.c===o.c&&Date.now()-(x.t||0)<5000)){closeSheet();return;}D.tx.push(o);}markActive();save();closeSheet();VM=o.d.slice(0,7)===curM()?null:o.d.slice(0,7);go('exp',true);toast(e?'✅ נשמר':`✅ נוספה הוצאה של ${fmt2(o.a)}`);};
-   const x=$('#f-x');if(x)x.onclick=()=>{const cur=D.tx.find(z=>z.id===t.id);closeSheet();if(cur)delTx(cur);render();};});}
+   const fi=$('#f-items');if(fi)fi.onclick=()=>itemsSheet(D.tx.find(z=>z.id===t.id));const x=$('#f-x');if(x)x.onclick=()=>{const cur=D.tx.find(z=>z.id===t.id);closeSheet();if(cur)delTx(cur);render();};});}
 /* photo → OCR (on the device) */
 function loadTess(){return new Promise((ok,no)=>{if(window.Tesseract)return ok(window.Tesseract);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=()=>ok(window.Tesseract);sc.onerror=()=>no(new Error('אין חיבור לקורא הקבלות'));document.head.appendChild(sc);});}
 function imgData(file,max,q){return new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',q));};im.onerror=no;im.src=fr.result;};fr.onerror=no;fr.readAsDataURL(file);});}
@@ -316,12 +321,179 @@ function receiptParse(text){const L=String(text||'').split(/\n/).map(x=>x.replac
   const store=(L.find(l=>/[א-תA-Za-z]{3,}/.test(l)&&!/קבלה|חשבונית|תאריך|עוסק|טלפון|tel|www|\d{5,}/i.test(l))||'').slice(0,40);
   const dm=String(text).match(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/);let d=null;if(dm){const y=+dm[3]<100?2000+ +dm[3]:+dm[3];if(+dm[2]>=1&&+dm[2]<=12&&+dm[1]>=1&&+dm[1]<=31)d=y+'-'+String(+dm[2]).padStart(2,'0')+'-'+String(+dm[1]).padStart(2,'0');}
   return {total,store,d:d&&d<=today()?d:null};}
-async function fromPhoto(f){const id=uid();let img;try{img=await imgData(f,1100,.7);}catch(e){toast('⚠️ לא הצלחתי לפתוח את התמונה');return;}
-  const t={id,d:today(),a:'',c:'',n:'',_img:img,_st:'⏳ קורא את הקבלה בטלפון… (בפעם הראשונה זה לוקח קצת יותר)',src:'photo'};txForm(t);
-  try{const big=await imgData(f,1800,.9);const T=await loadTess();const w=await T.createWorker(['heb','eng']);const r=await w.recognize(big);await w.terminate();const p=receiptParse(r.data.text);
-    if(!$('#sheet.on')||!$('#f-a'))return;if(p.total&&!$('#f-a').value)$('#f-a').value=p.total;if(p.store&&!$('#f-n').value){$('#f-n').value=p.store;$('#f-n').dispatchEvent(new Event('change'));}if(p.d)$('#f-d').value=p.d;
-    $('#f-st').innerHTML=`<div class="status">${p.total?`✅ זיהיתי ${fmt2(p.total)}${p.store?' · '+esc(p.store):''}. כדאי לבדוק ולשמור`:'⚠️ לא מצאתי סכום בקבלה. אפשר להקליד, והתמונה תישמר'}</div>`;}
-  catch(e){const s=$('#f-st');if(s)s.innerHTML=`<div class="status">⚠️ ${esc(e.message||'הקריאה נכשלה')}. אפשר להקליד, והתמונה תישמר</div>`;}}
+/* ========== RECEIPTS: photo → straightened paper → on-device OCR → products ========== */
+const GROUPS=[['veg','🥬','ירקות ופירות'],['dairy','🥛','חלב וביצים'],['meat','🥩','בשר ודגים'],['bread','🍞','לחם ומאפים'],['pantry','🥫','מזווה'],['snack','🍫','חטיפים ומתוקים'],['drink','🥤','שתייה'],['frozen','🧊','קפואים'],['clean','🧽','ניקיון ובית'],['care','🧴','טיפוח'],['etc','🛒','אחר']];
+const grp=g=>GROUPS.find(x=>x[0]===g)||GROUPS[GROUPS.length-1];
+const GRX=[['care',/שמפו|סבון גוף|דאודורנט|משחת שיני|מברשת שיני|תחבוש|קרם|גילוח|טישו|מגבונ/],['clean',/נייר טואלט|מגבות נייר|אקונומיקה|נוזל כלים|אבקת כביסה|מרכך|ספוג|שקיות|שקית|נייר אפיה|ניילון|מטליות|סנו|פיירי|חד.?פעמי/],
+ ['frozen',/קפוא|גלידה|שלגון|ארטיק|מוקפצ|בצק עלים/],['drink',/קולה|קוקה|פפסי|זירו|מים מינרל|מי עדן|נביעות|סודה|מיץ|בירה|יין |וודקה|ערק|תה |קפה|פיוז|XL|רד בול/i],
+ ['snack',/חטיף|במבה|ביסלי|שוקולד|נוגט|עוגי|ופל|צ'?יפס|תפוצ|דוריטוס|מסטיק|סוכרי|עננים|פרינגלס|קינדר|חלווה|דגני|קורנפלקס|גרנולה|פופקורן/],
+ ['dairy',/חלב|קוטג|גבינ|יוגורט|דנונה|שמנת|חמאה|לאבנה|ביצים|מעדן|מילקי|מוצרלה|צהובה|פרמזן|פטה|בולגרית|לבן |שוקו |יופלה|אקטיביה/],
+ ['meat',/עוף|בשר|בקר|הודו|שניצל|נקניק|סלמי|פסטרמה|קבב|המבורגר|סלמון|דג |דגי |אמנון|כנפיים|פרגי|טחון/],['bread',/לחם|לחמנ|חלה|פיתה|פיתות|באגט|טורטי|חלומית|קרקר|פריכיו|מאפה|בייגל/],
+ ['pantry',/פסטה|ברילה|ספגטי|אורז|קמח|סוכר|מלח|שמן|טונה|סטארקיסט|חומוס|טחינה|רוטב|קטשופ|מיונז|חרדל|מרוסק|שימור|תירס|עדש|שעועית|קינואה|קוסקוס|פתיתים|תבלין|פפריקה|כמון|אבקת|רסק|זית|קורנישון|חמוצ|דבש|ריבה|סילאן|חומץ|פירורי/],
+ ['veg',/עגבני|מלפפון|לימון|בננ|תפוח|אפרסמון|אבוקדו|בצל|שום|גזר|פלפל|חסה|כרוב|תפוז|קלמנטי|ענב|אבטיח|מלון|תות|מנגו|אגס|בטטה|קישוא|חציל|פטרי|כוסברה|פטרוזיליה|נענע|שמיר|רוקולה|תרד|צנון|סלק|דלעת|ברוקולי|פירות|ירק/]];
+function guessGroup(n){const s=' '+String(n||'')+' ';for(const [g,re] of GRX)if(re.test(s))return g;return 'etc';}
+const eanOk=b=>{if(!/^(\d{8}|\d{12,13})$/.test(b||''))return false;const d=b.padStart(13,'0').split('').map(Number);return (10-d.slice(0,12).reduce((a,x,i)=>a+x*(i%2?3:1),0)%10)%10===d[12];};
+const r2=x=>Math.round(x*100)/100,r3=x=>Math.round(x*1000)/1000;
+const isSuper=t=>{const c=cat(t.c);return c.bld==='market'||/סופר|מכולת/.test(c.n||'');};
+const prodKey=x=>eanOk(x.b)?x.b:'n:'+normN(x.n);
+/* remembered products: once a name or group is corrected, every later receipt with that barcode uses it */
+function learn(x){if(!x||!x.n||/^מוצר שלא/.test(x.n))return;D.prod=D.prod||{};D.prod[prodKey(x)]={n:x.n,g:x.g||guessGroup(x.n)};}
+function known(x){const p=(D.prod||{})[prodKey(x)];if(p){x.n=p.n;x.g=p.g;}else if(!x.g)x.g=guessGroup(x.n);return x;}
+
+/* ---- text → products ---- */
+const VOC=`חלב קוטג' גבינה גבינת צהובה לבנה בולגרית מוצרלה פרמזן יוגורט דנונה שמנת מתוקה חמוצה חמאה לאבנה ביצים יחידות מעדן מילקי שוקו תנובה שטראוס טרה עוף חזה כנפיים שניצל בשר טחון בקר הודו נקניק סלמי סרוולט פסטרמה קבב המבורגר סלמון טונה סטארקיסט רביעיית לחם לחמניות חלה פיתות באגט טורטיות חלומית ארוזה ברמן אנג'ל פרוס קרקרים פריכיות פסטה ברילה ספגטי פנה קונכייה פרפלה גירנדולי אורז קמח סוכר מלח שמן זית קנולה חומוס צבר אחלה טחינה רוטב קטשופ מיונז חרדל עגבניות מרוסקות שימורי תירס עדשים שעועית קינואה קוסקוס פתיתים תבלין פפריקה כמון זיתים מלפפונים חמוצים קורנישון דבש ריבה סילאן חומץ חטיף דגני ליון כריות נוגט במבה ביסלי שוקולד עוגיות וופל צ'יפס תפוצ'יפס דוריטוס סוכריות עננים מארז גרנולה קורנפלקס קוקה קולה זירו פפסי ספרייט מים מינרלים סודה מיץ תפוזים בירה גולדסטאר קפה טורקי נמס עגבניה עגבנית מלפפון לימון בננה תפוח אפרסמון אבוקדו בצל יבש סגול שום גזר פלפל אדום חריף ירוק חסה כרוב תפוז קלמנטינה ענבים אבטיח מלון תות מנגו אגס בטטה תפוחי אדמה קישוא חציל פטריות כוסברה פטרוזיליה נענע שמיר רוקולה עלי תרד צנון סלק דלעת ברוקולי כרובית קפוא קפואה גלידה נייר טואלט מגבות אקונומיקה נוזל כלים כביסה מרכך ספוג שקיות אשפה שמפו סבון משחת שיניים דאודורנט מגבונים כבוש חלק בבקבוק בקבוק מיילה אורגני טבעי`.split(/\s+/);
+/* printed Hebrew letters the reader mixes up cost less than a real difference */
+const LOOK=['דרוןיכבנ','החתם','טסמם','ץעצ','ךרד','גנב','לק'];const near=(a,b)=>a===b?0:LOOK.some(g=>g.includes(a)&&g.includes(b))?.45:1;
+function editDist(a,b,max){if(Math.abs(a.length-b.length)>max)return 9;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];let lo=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+near(a[i-1],b[j-1]));if(c[j]<lo)lo=c[j];}if(lo>max)return 9;p=c;}return p[b.length];}
+function fixWord(w){const c=w.replace(/[^א-ת']/g,'');if(c.length<4||VOC.includes(c))return w;const max=c.length>=7?2:c.length>=5?1.4:.95;let b='',bd=max+.01,tie=0;for(const v of VOC){const d=editDist(c,v,max);if(d<bd-.001){bd=d;b=v;tie=0;}else if(Math.abs(d-bd)<.001)tie=1;}return b&&!tie?w.replace(c,b):w;}
+function cleanName(s){let n=s;if(/[א-ת]{2}/.test(n))n=n.replace(/(^|\s)[A-Za-z]{1,4}(?=\s|$)/g,' ');
+  return n.replace(/[()][^()א-ת]*[א-ת]{0,1}שקי[^\s]*|\)[^()]{0,8}\(|\([^()]{0,8}\)/g,' ').replace(/[|=~_{}\[\]<>₪+*¥—“”]/g,' ').replace(/(^|\s)[-.,:;'"\/\\]+(?=\s|$)/g,' ').replace(/(^|\s)[-.,:]+\s*/g,' ').replace(/\s+/g,' ').trim().replace(/^(\d+ )+(?=[א-ת])/,'').replace(/( [^ ])+$/,'').split(' ').map(fixWord).join(' ').trim().slice(0,40);}
+const RX_DISC=/ה[נג][חתוה]ה|הנחתה|הגוה/;
+function itemsParse(text){const L=String(text||'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').split(/\n/).map(x=>x.replace(/\s+/g,' ').replace(/(\d) ?, ?(\d{2})(?!\d)/g,'$1.$2').trim()).filter(Boolean);
+  const out=[];let pend=null,started=false,wait=false,prev='';const heN=t=>(t.match(/[א-ת]/g)||[]).length;const P=/\d{1,4}\.\d{2}(?!\d)/g;
+  for(const l of L){if(out.length>2&&/פריטים|לתשלום|סה["״']?כ|מע["״'* ]{0,2}[מהח](?![א-ת])|מע["״]|אשראי|מז[ו]?מ|עודף|\d\d[. ]?00 ?%|UID|RRN|TVR|AID|ATC/.test(l)&&!/\d{11,}/.test(l)&&!RX_DISC.test(l))break;
+    const bm=l.match(/(?<!\d)(?!000)\d{11,14}(?!\d)/);let bc=bm?bm[0]:'',rest=bc?l.replace(bc,' '):l;if(!bc){const m=l.match(/(\d{4,9}) (\d{4,9})/);if(m){const v=[m[1]+m[2],m[2]+m[1]].filter(x=>x.length>=11&&x.length<=14);bc=v.find(eanOk)||v[0]||'';if(bc)rest=l.replace(m[0],' ');}}
+    const nums=(rest.match(P)||[]).map(Number);const minus=/\d\.\d{2} ?[-–]/.test(rest)||/(^| )[-–] ?\d+\.\d{2}/.test(rest);const heb=/[א-ת]{2}/.test(rest);
+    const kg=/ק["״'*]? ?[גוז3]|קיל|ק'ל|["״]ג|ק["״]1/.test(rest)&&/\d\.\d/.test(rest);
+    if(wait&&!bc){wait=false;if(nums.length&&out.length&&!pend){discount(out,nums[nums.length-1]);continue;}}
+    if(!bc&&!kg&&(RX_DISC.test(rest)||/^[*+] /.test(l)||(minus&&nums.length&&out.length&&!/^\d{3,5} [א-ת]/.test(l)))){if(nums.length&&out.length&&(minus||!/ ב\.?$/.test(l)))discount(out,nums[nums.length-1]);else wait=true;pend=null;continue;}
+    if(!bc&&RX_DISC.test(rest)){if(minus&&out.length&&nums.length)discount(out,nums[nums.length-1]);pend=null;continue;}
+    if(bc){started=true;wait=false;const aft=l.slice(l.indexOf(bc)+bc.length);if(l.includes(bc)&&heN(aft)>=3)rest=aft;const b=bc.length===14?(eanOk(bc.slice(1))?bc.slice(1):bc.slice(0,13)):bc;const a=nums.length?(/^\D{0,3}\d+\.\d{2}/.test(l)?nums[0]:nums[nums.length-1]):0;out.push({b,n:cleanName(rest.replace(P,' ')),q:1,u:'יח׳',a,_p:!nums.length});pend=null;continue;}
+    {const h=l.replace(P,' ');if(heb&&!nums.length)prev=h;}const code=l.match(/(?:^|[^\d.])(\d{3,5})(?= |$)/);
+    if(heb&&!nums.length&&!kg&&code&&(started||/שקי/.test(l))){pend={b:'',code:code[1],n:cleanName(heN(l.slice(l.indexOf(code[1])+code[1].length))>=3?l.slice(l.indexOf(code[1])+code[1].length):l.replace(code[1],' ')),q:1,u:'יח׳',a:0};continue;}
+    if(nums.length&&(kg||pend)){const x=pend||{b:'',n:prev?cleanName(prev.replace(/\d{3,}/g,' ')):''};prev='';const p=nums[0],t=nums.length>1?nums[nums.length-1]:0;const qs=(rest.match(/\d?\d?\.\d{1,3}(?!\d)/g)||[]).map(Number).filter(q=>q!==p&&q!==t&&q>0&&q<30);let q=t&&p?r3(t/p):0;if(!q&&qs.length)q=qs[0];
+      if(q){const near=qs.find(z=>Math.abs(z-q)<.012);x.q=near||q;x.u=kg||q%1?'ק״ג':'יח׳';x.a=t||r2(p*q);x._p=!t;if(x.n){out.push(x);started=true;}}pend=null;continue;}
+    const um=rest.match(/(\d{1,2}) ?[xX×*] ?(\d{1,4}\.\d{2})/);if(um&&out.length&&!heb){const x=out[out.length-1];x.q=+um[1];if(nums.length>1)x.a=nums[nums.length-1];continue;}
+    if(heb&&nums.length&&!/קבלה|חשבונית|תאריך|עוסק|טלפון|קופ|שעה|כרטיס|לקוח|נקוד|:\d\d/.test(l)&&(started||/\d\.\d{2}\D{0,3}$/.test(l))){const n=cleanName(rest.replace(P,' '));const a=nums[nums.length-1];if(n.replace(/[^א-תA-Za-z]/g,'').length>=3&&a>0&&a<2000)out.push({b:'',n,q:um?+um[1]:1,u:'יח׳',a});}
+  }
+  /* where most products carry a barcode, anything after the last one is the payment slip */
+  if(out.filter(x=>x.b).length>=5)while(out.length&&!out[out.length-1].b&&out[out.length-1].u!=='ק״ג')out.pop();
+  if(out.filter(x=>x.b).length>=5)while(out.length&&!out[0].b&&out[0].u!=='ק״ג')out.shift();
+  return out;}
+function discount(out,d){const x=out[out.length-1];if(!(d>0))return;const many=out.length>1&&out[out.length-2].a===x.a;if(d<=x.a*.6||!many){if(d<x.a){x.a=r2(x.a-d);x.ds=r2((x.ds||0)+d);}return;}
+  const g=[x];for(let i=out.length-2;i>=0&&out[i].a===x.a&&g.length<4;i--)g.push(out[i]);const each=Math.floor(d/g.length*100)/100;g.forEach((y,i)=>{const v=i?each:r2(d-each*(g.length-1));y.a=r2(y.a-v);y.ds=v;});}
+function receiptTotal(text){const L=String(text||'').split(/\n/).map(l=>l.replace(/[\u200e\u200f]/g,'').replace(/(\d) ?, ?(\d{2})(?!\d)/g,'$1.$2'));const last=l=>{const m=l.replace(/(\d),(\d{3})/g,'$1$2').match(/\d{1,5}\.\d{2}(?!\d)/g);return m?+m[m.length-1]:0;};const f=re=>{for(const l of L)if(re.test(l)&&last(l))return last(l);return 0;};
+  const t=f(/לתשלום|סה["״']?כ(?! פריט)|סך הכל|total/i),card=f(/אשרא/),cash=f(/מזומ/),change=f(/עוד[ףפ]/);const ex=f(/פטור/),tx=f(/חייב|ייבר? מע/),va=f(/1[78]\.00 ?%|%? ?1[78]\.00/)||f(/^\D*מע["״']?מ \d/);
+  const pay=r2(card+cash-change),vat=tx&&va?r2(ex+tx+va):0;return {t:t||vat||(card||cash?pay:0),card,cash};}
+/* two readings of the same paper: keep what they agree on, take a valid barcode from either, and let the printed total settle doubtful prices */
+function mergeReads(A,B,total){const sim=(x,y)=>{let s=0;if(x.b&&y.b){const n=Math.min(x.b.length,y.b.length),k=Math.abs(x.b.length-y.b.length);let d=k,e=k;for(let i=0;i<n;i++){if(x.b[i]!==y.b[i])d++;if(x.b[x.b.length-1-i]!==y.b[y.b.length-1-i])e++;}s+=Math.min(d,e)<=3?3:-3;}if(x.code&&x.code===y.code)s+=3;if(Math.abs(x.a-y.a)<.01)s+=1.5;const p=normN(x.n),q=normN(y.n);let c=0;for(let i=0;i+1<p.length;i++)if(q.includes(p.slice(i,i+2)))c++;return s+2*c/Math.max(3,p.length-1)-1;};
+  const n=A.length,m=B.length,S=Array.from({length:n+1},()=>new Array(m+1).fill(0)),M=A.map(x=>B.map(y=>sim(x,y)));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)S[i][j]=Math.max(S[i+1][j],S[i][j+1],M[i][j]>0?S[i+1][j+1]+M[i][j]:-1);
+  const out=[],hb=z=>(z.n.match(/[א-ת]/g)||[]).length-2*(z.n.match(/[A-Za-z0-9|]/g)||[]).length;let i=0,j=0;
+  while(i<n||j<m){if(i<n&&j<m&&M[i][j]>0&&S[i][j]===S[i+1][j+1]+M[i][j]){const x={...A[i]},y=B[j];x.b=bestCode(x.b,y.b);if(hb(y)>hb(x))x.n=y.n;if(Math.abs(x.a-y.a)>.009){if(!x.a||(x._p&&!y._p)){x.a=y.a;x.q=y.q;x.u=y.u;}else if(y.a&&!y._p)x.alt=[y.a,y.q,y.u];}out.push(x);i++;j++;}
+    else if(j>=m||(i<n&&S[i][j]===S[i+1][j]))out.push({...A[i++]});else out.push({...B[j++]});}
+  const D0=out.filter(x=>x.alt).slice(0,12);if(total){const base=out.reduce((a,x)=>a+x.a,0);let best=Math.abs(base-total),bm=0;for(let k=1;k<(1<<D0.length);k++){let s=base;D0.forEach((x,q)=>{if(k>>q&1)s+=x.alt[0]-x.a;});if(Math.abs(s-total)<best-.004){best=Math.abs(s-total);bm=k;}}out.exact=best<.02;if(out.exact)D0.forEach((x,q)=>{if(bm>>q&1)[x.a,x.q,x.u]=x.alt;});}
+  if(!out.exact){const cents=v=>{const c=Math.round(v*100)%100;return c===90?2:c===50||c===0||c%10===0?c===0?0:1:0;};D0.forEach(x=>{x.w=1;if(x.u!=='ק״ג'&&!x.ds&&cents(x.alt[0])>cents(x.a))[x.a,x.q,x.u]=x.alt;});}
+  const zero=out.filter(x=>!x.a);if(total&&zero.length===1){const gap=r2(total-out.reduce((a,x)=>a+x.a,0));if(gap>0&&gap<total*.4){zero[0].a=gap;zero[0].w=1;}}return out;}
+function bestCode(a,b){if(eanOk(a))return a;if(eanOk(b))return b;if(!a||!b||a.length!==b.length||a.length!==13)return a||b||'';const df=[...a].map((c,i)=>c!==b[i]?i:-1).filter(i=>i>=0);if(df.length>5)return a;const ok=[];for(let k=0;k<1<<df.length;k++){const c=[...a];df.forEach((i,q)=>{if(k>>q&1)c[i]=b[i];});if(eanOk(c.join('')))ok.push(c.join(''));}return ok.length===1?ok[0]:a;}
+function finishItems(L){const out=[];L.forEach((x,i)=>{if(!x.n&&!x.b)return;const y=known({b:eanOk(x.b)?x.b:'',n:/[א-ת][^א-ת]*[א-ת][^א-ת]*[א-ת]|[A-Za-z]{4}/.test(x.n||'')?x.n:'מוצר שלא נקרא'+(eanOk(x.b)?'':' '+(i+1)),q:x.q||1,u:x.u||'יח׳',a:x.a||0});if(x.w||!x.a||/^מוצר שלא/.test(y.n))y.w=1;const same=out.find(z=>prodKey(z)===prodKey(y)&&z.u===y.u);if(same){same.q=r3(same.q+y.q);same.a=r2(same.a+y.a);if(y.w)same.w=1;}else out.push(y);});return out;}
+
+/* ---- finding and straightening the paper ---- */
+function loadImg(f){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=URL.createObjectURL(f);});}
+const ctx=c=>c.getContext('2d',{willReadFrequently:true});
+function mkCanvas(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c;}
+function findPaper(im){const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;const S=420/Math.max(iw,ih),c=mkCanvas(iw*S,ih*S),w=c.width,h=c.height,n=w*h;const x=ctx(c);x.drawImage(im,0,0,w,h);const p=x.getImageData(0,0,w,h).data;
+  const sc=new Uint8Array(n),H=new Array(256).fill(0);for(let i=0;i<n;i++){const r=p[4*i],g=p[4*i+1],b=p[4*i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);const v=Math.max(0,Math.min(255,mn-(mx-mn)*1.2))|0;sc[i]=v;H[v]++;}
+  let sum=0,wB=0,sB=0,best=0,th=128;for(let i=0;i<256;i++)sum+=i*H[i];for(let i=0;i<256;i++){wB+=H[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*H[i];const d=wB*wF*(sB/wB-(sum-sB)/wF)**2;if(d>best){best=d;th=i;}}
+  const lab=new Int32Array(n),st=new Int32Array(n);let L=0,bl=0,bn=0;for(let i=0;i<n;i++)if(sc[i]>th&&!lab[i]){L++;let k=0,q=0;st[q++]=i;lab[i]=L;const add=j=>{if(sc[j]>th&&!lab[j]){lab[j]=L;st[q++]=j;}};while(q){const j=st[--q];k++;const X=j%w;if(X>0)add(j-1);if(X<w-1)add(j+1);if(j>=w)add(j-w);if(j<n-w)add(j+w);}if(k>bn){bn=k;bl=L;}}
+  let mx=0,my=0;for(let i=0;i<n;i++)if(lab[i]===bl){mx+=i%w;my+=(i/w)|0;}mx/=bn||1;my/=bn||1;let a=0,b=0,d=0;for(let i=0;i<n;i++)if(lab[i]===bl){const X=i%w-mx,Y=((i/w)|0)-my;a+=X*X;b+=X*Y;d+=Y*Y;}
+  const span=ang=>{const ux=Math.cos(ang),uy=Math.sin(ang),us=[],vs=[];for(let i=0;i<n;i+=2)if(lab[i]===bl){const X=i%w-mx,Y=((i/w)|0)-my;us.push(X*ux+Y*uy);vs.push(-X*uy+Y*ux);}const o=(p,q)=>p-q;us.sort(o);vs.sort(o);const Q=(z,t)=>z[Math.min(z.length-1,Math.floor(z.length*t))]||0;return {im,S,mx,my,ang,u0:Q(us,.002),u1:Q(us,.998),v0:Q(vs,.004),v1:Q(vs,.996)};};
+  if(bn/n<.05||bn/n>.88)return {im,S,mx:w/2,my:h/2,ang:Math.PI/2,u0:-h/2,u1:h/2,v0:-w/2,v1:w/2,whole:1};let P=span(.5*Math.atan2(2*b,a-d));if((P.u1-P.u0)/(P.v1-P.v0)<1.3)P=span(Math.PI/2);return P;}
+function straighten(P,W,flip,part){const k=1/P.S,len=(P.u1-P.u0)*k*(P.whole?1:1.03),wid=(P.v1-P.v0)*k*(P.whole?1:1.06),s=W/wid,H=Math.min(6500,Math.round(len*s)),[f0,f1]=part||[0,1];const c=mkCanvas(W,H*(f1-f0)),x=ctx(c),cu=(P.u0+P.u1)/2,cv=(P.v0+P.v1)/2;
+  const cx=(P.mx+cu*Math.cos(P.ang)-cv*Math.sin(P.ang))*k,cy=(P.my+cu*Math.sin(P.ang)+cv*Math.cos(P.ang))*k;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.translate(W/2,H/2-H*f0);x.rotate((flip?-1:1)*Math.PI/2-P.ang);x.scale(s,s);x.translate(-cx,-cy);x.imageSmoothingQuality='high';x.drawImage(P.im,0,0);return c;}
+/* level the text lines, section by section (crumpled or curved paper) */
+function levelLines(c){const W=c.width,H=c.height,x=ctx(c),TH=700,f=4,s=mkCanvas(W/f,H/f),w=s.width,h=s.height,sx=ctx(s);sx.drawImage(c,0,0,w,h);const p=sx.getImageData(0,0,w,h).data,g=new Float32Array(w*h);for(let i=0;i<g.length;i++)g[i]=255-p[4*i+1];
+  const x0=w*.12|0,x1=w*.88|0,th=TH/f|0;let A=[];const ys=[];for(let y=0;y<h;y+=th/2|0){let b=-1,ba=0;for(let a=-8;a<=8;a+=.5){const t=Math.tan(a*Math.PI/180),r=new Float32Array(th+80);for(let q=0;q<th&&y+q<h;q++)for(let X=x0;X<x1;X+=2)r[Math.round(q-(X-w/2)*t)+40]+=g[(y+q)*w+X];let v=0;for(let i=41;i<th+39;i++){const d=r[i]-r[i-1];v+=d*d;}if(v>b){b=v;ba=a;}}A.push(ba);ys.push((y+th/2)*f);}
+  const med=[...A].sort((a,b)=>a-b)[A.length>>1]||0;A=A.map(a=>Math.abs(a-med)>3?med:a);A=A.map((a,i)=>i&&i<A.length-1?[A[i-1],a,A[i+1]].sort((p,q)=>p-q)[1]:a);const at=y=>{if(y<=ys[0])return A[0];for(let i=1;i<ys.length;i++)if(y<=ys[i]){const t=(y-ys[i-1])/(ys[i]-ys[i-1]);return A[i-1]*(1-t)+A[i]*t;}return A[A.length-1];};
+  const src=new Uint32Array(x.getImageData(0,0,W,H).data.buffer),od=x.createImageData(W,H),dd=new Uint32Array(od.data.buffer);dd.fill(0xffffffff);for(let y=0;y<H;y++){const t=Math.tan(at(y)*Math.PI/180);for(let X=0;X<W;X++){const Y=Math.round(y+(X-W/2)*t);if(Y>=0&&Y<H)dd[y*W+X]=src[Y*W+X];}}const o=mkCanvas(W,H);ctx(o).putImageData(od,0,0);return o;}
+/* remove shadows and creases */
+function evenLight(c){const x=ctx(c),W=c.width,H=c.height,d=x.getImageData(0,0,W,H),p=d.data,R=Math.round(W/30),col=new Float64Array(W),g=new Float32Array(W*H);for(let i=0;i<g.length;i++)g[i]=.3*p[4*i]+.59*p[4*i+1]+.11*p[4*i+2];let y0=0,y1=0;
+  for(let y=0;y<H;y++){while(y1<Math.min(H,y+R+1)){for(let X=0;X<W;X++)col[X]+=g[y1*W+X];y1++;}while(y0<y-R){for(let X=0;X<W;X++)col[X]-=g[y0*W+X];y0++;}let s=0,a=0,b=0;for(let X=0;X<W;X++){while(b<Math.min(W,X+R+1))s+=col[b++];while(a<X-R)s-=col[a++];const m=s/((b-a)*(y1-y0)),v=Math.max(0,Math.min(255,255*(g[y*W+X]/m-.4)/.5)),k=4*(y*W+X);p[k]=p[k+1]=p[k+2]=v;}}x.putImageData(d,0,0);return c;}
+const readScore=t=>(t.match(/\d+[.,]\d{2}/g)||[]).length+3*(t.match(/\d{12,13}/g)||[]).length+(t.match(/[א-ת]{3,}/g)||[]).length*.5;
+function combineReads(t1,t2){const a=receiptTotal(t1),b=receiptTotal(t2),A=itemsParse(t1),B=itemsParse(t2);const cand=[...new Set([a.t,b.t].filter(Boolean))];let M=null,total=0;for(const t of cand.length?cand:[0]){const m=mergeReads(A,B,t);if(!M||(m.exact&&!M.exact)){M=m;total=t;}}
+  const ps=[t1,t2].map(receiptParse),store=ps.map(p=>p.store).sort((p,q)=>(q.match(/[א-ת]/g)||[]).length-(p.match(/[א-ת]/g)||[]).length)[0].replace(/[|=~_<>]/g,' ').replace(/\s+/g,' ').trim()||'';const items=finishItems(M),s=r2(items.reduce((x,y)=>x+y.a,0));
+  return {items,total:total||(items.length?s:ps[0].total||ps[1].total||0),card:a.card||b.card,cash:a.cash||b.cash,store,d:ps[0].d||ps[1].d,exact:!!M.exact};}
+async function readReceipt(file,say){say=say||(()=>{});say('⏳ מיישר את הקבלה…',4);const im=await loadImg(file),P=findPaper(im),T=await loadTess();let base=8,span=2;const w=await T.createWorker(['heb','eng'],1,{logger:m=>{if(m.status==='recognizing text')say('⏳ קורא את הקבלה…',Math.round(base+span*m.progress));}});
+  try{await w.setParameters({tessedit_pageseg_mode:'6'});let flip=Math.sin(P.ang)<-.7;
+    if(!P.whole&&Math.abs(Math.sin(P.ang))<.7){const sc=[];for(const f of [false,true])sc.push(readScore((await w.recognize(straighten(P,900,f,[.25,.4]))).data.text));flip=sc[1]>sc[0];}
+    const W=1100,c=levelLines(straighten(P,W,flip)),sm=mkCanvas(800,c.height*800/W);ctx(sm).drawImage(c,0,0,sm.width,sm.height);const img=sm.toDataURL('image/jpeg',.6);
+    base=10;span=45;const t1=(await w.recognize(c)).data.text;base=55;span=43;const t2=(await w.recognize(evenLight(c))).data.text;return {...combineReads(t1,t2),img,text:[t1,t2]};
+  }finally{w.terminate().catch(()=>{});URL.revokeObjectURL(im.src);}}
+
+/* ---- adding a receipt ---- */
+const stripItem=x=>{const o={n:x.n,q:x.q,u:x.u,a:x.a,g:x.g};if(x.b)o.b=x.b;return o;};
+/* a receipt for something already recorded (Apple Pay, SMS, card) joins it instead of being counted twice */
+function receiptMatch(r){const am=[r.total,r.card].filter(x=>x>0),d=r.d?+new Date(r.d):0;return D.tx.filter(t=>!t.items&&am.some(a=>Math.abs(t.a-a)<.05)&&(d?Math.abs(new Date(t.d)-d)<=4*864e5:Date.now()-new Date(t.d)<21*864e5)).sort((a,b)=>d?Math.abs(new Date(a.d)-d)-Math.abs(new Date(b.d)-d):b.d.localeCompare(a.d))[0];}
+function setItems(t,r){t.items=r.items.map(stripItem);t.items.forEach(learn);delete t.rt;if(r.total&&Math.abs(r.total-t.a)>.05)t.rt=r.total;if(r.store&&!t.st)t.st=r.store;if(r.img){t.ph=1;IDB.put(t.id,r.img);}}
+let RC_TO='';
+async function fromPhoto(f){const to=RC_TO&&D.tx.find(t=>t.id===RC_TO);RC_TO='';const id=uid();let img;try{img=await imgData(f,1100,.7);}catch(e){toast('⚠️ לא הצלחתי לפתוח את התמונה');return;}
+  const live=()=>{const s=$('#f-st');return $('#sheet').classList.contains('on')&&s&&s.dataset.k===id;};const bar=(m,p)=>{if(live())$('#f-st').innerHTML=`<div class="status">${m}<div class="pbar"><i style="width:${p||0}%"></i></div></div>`;};
+  if(to){sheet(`<h2>🧾 קורא את הקבלה</h2><p class="sub">${esc(to.n||'')} · ${fmt2(to.a)}</p><div id="f-st" data-k="${id}"></div><p class="small muted">זה לוקח עד דקה או שתיים. הקריאה נעשית בטלפון עצמו.</p>`);bar('⏳ מתחיל…',2);
+    try{const r=await readReceipt(f,bar);if(live())itemsSheet(to,r);}catch(e){if(live()){toast('⚠️ לא הצלחתי לקרוא. אפשר להוסיף ידנית או עם Claude');itemsSheet(to,{items:[],img});}}return;}
+  const t={id,d:today(),a:'',c:'',n:'',_img:img,src:'photo'};txForm(t);$('#f-st').dataset.k=id;bar('⏳ מתחיל לקרוא…',2);
+  try{const r=await readReceipt(f,bar);if(!live())return;t._img=r.img||img;t._r=r;t._att=receiptMatch(r)||null;
+    if(!$('#f-a').value&&r.total)$('#f-a').value=r.total;if(r.store&&!$('#f-n').value){$('#f-n').value=r.store;$('#f-n').dispatchEvent(new Event('change'));}if(r.d)$('#f-d').value=r.d;
+    if(r.items.length>=3&&r.items.some(x=>x.b||x.u==='ק״ג')){const sc=D.cats.find(c=>c.bld==='market'||/סופר|מכולת/.test(c.n));const b=sc&&$('#sheet').querySelector(`[data-c="${sc.id}"]`);if(b)b.click();}
+    const paint=()=>{$('#f-st').dataset.k=id;$('#f-st').innerHTML=`<div class="status">${r.total?`✅ ${fmt2(r.total)}${r.store?' · '+esc(r.store):''}`:'⚠️ לא מצאתי סכום. אפשר להקליד'}</div>${r.items.length?`<button class="btn sec" id="f-it" type="button" style="margin-top:8px">🧾 ${r.items.length} מוצרים · לבדיקה ותיקון</button>`:''}${t._att?`<label class="attl"><input type="checkbox" id="f-att" checked><span>זו הקבלה של <b>${esc(t._att.n)}</b>, ${fmt2(t._att.a)}, ${dayName(t._att.d)}. לצרף אליה ולא לרשום הוצאה חדשה.</span></label>`:''}`;
+      const b=$('#f-it');if(b)b.onclick=()=>{const on=$('#f-c .on'),cd=$('#f-card .on'),at=$('#f-att');const k={a:$('#f-a').value,n:$('#f-n').value,d:$('#f-d').value,c:on?on.dataset.c:'',card:cd?cd.dataset.card:undefined},att=at?at.checked:null;itemsSheet({n:k.n||r.store,a:+k.a||r.total},r,list=>{if(list)r.items=list;Object.assign(t,k);txForm(t);paint();if(att===false&&$('#f-att'))$('#f-att').checked=false;});};};paint();}
+  catch(e){if(live())$('#f-st').innerHTML='<div class="status">⚠️ לא הצלחתי לקרוא את הקבלה. אפשר להקליד סכום, והתמונה תישמר</div>';}}
+/* products of one purchase; back = called with the list while adding a new receipt */
+function itemsSheet(t,r,back){r=r||{};const L=(r.items&&r.items.length?r.items:t.items||[]).map(x=>({...x})),total=r.total||t.rt||+t.a||0;let open=-1;const real=!back&&D.tx.find(x=>x.id===t.id);
+  const draw=()=>{const s=r2(L.reduce((a,x)=>a+(+x.a||0),0)),gap=r2(total-s),ok=Math.abs(gap)<.05;
+    sheet(`<h2>🧾 ${esc(t.st||r.store||t.n||'מוצרים')}</h2><p class="sub">${L.length?`${L.length} מוצרים · ${fmt2(s)} מתוך ${fmt2(total)}`:'עוד אין מוצרים. מצלמים קבלה, או מוסיפים ידנית'}</p>
+    ${L.length&&total?`<div class="note ${ok?'good':''}">${ok?'✅ הסכומים מסתדרים בדיוק עם הקבלה':gap>0?`חסרים ${fmt2(gap)}, אולי מוצר שלא נקרא. אפשר לשמור גם ככה.`:`המוצרים גבוהים מהקבלה ב-${fmt2(-gap)}, אולי הנחה שלא נקראה.`}</div>`:''}
+    <div class="list">${L.map((x,i)=>i===open?`<div class="ied"><input class="in" data-f="n" maxlength="60" value="${esc(x.n)}" placeholder="שם המוצר"><div class="grid3"><label>כמות<input class="in" data-f="q" type="number" inputmode="decimal" step="any" value="${x.q}"></label><label>יחידה<select class="in" data-f="u"><option${x.u==='ק״ג'?'':' selected'}>יח׳</option><option${x.u==='ק״ג'?' selected':''}>ק״ג</option></select></label><label>שילמת ₪<input class="in" data-f="a" type="number" inputmode="decimal" step="any" value="${x.a}"></label></div><select class="in" data-f="g">${GROUPS.map(([k,ic,n])=>`<option value="${k}"${x.g===k?' selected':''}>${ic} ${n}</option>`).join('')}</select><div class="row" style="gap:8px;margin-top:10px"><button class="btn sm" id="ie-ok">אישור</button><button class="btn red sm" id="ie-x">מחיקה</button></div></div>`
+      :`<div class="it" data-i="${i}"><div class="ic">${grp(x.g)[1]}</div><div class="t"><b>${x.w?'⚠️ ':''}${esc(x.n)}</b><span>${r3(x.q)} ${x.u}${x.q!==1&&x.a?` · ${fmt2(x.a/x.q)} ל${x.u==='ק״ג'?'ק״ג':'יחידה'}`:''}</span></div><div class="v">${fmt2(x.a)}</div></div>`).join('')}</div>
+    ${L.some(x=>x.w)?'<p class="small muted">⚠️ מחיר שהקריאה לא בטוחה בו. לחיצה על מוצר פותחת אותו לתיקון, והתיקון נזכר לפעם הבאה.</p>':''}
+    <div class="grid2" style="margin-top:12px"><button class="btn sec" id="is-add">＋ מוצר</button>${back?'<button class="btn sec" id="is-bk">חזרה</button>':'<button class="btn sec" id="is-ph">📷 צילום קבלה</button>'}</div>
+    <button class="btn sec" id="is-cl" style="margin-top:8px">🤖 קריאה מדויקת עם Claude</button><button class="btn" id="is-ok" style="margin-top:10px">שמירה</button>`,sh=>{
+     const take=()=>{const e=sh.querySelector('.ied');if(!e||open<0)return;const x=L[open];e.querySelectorAll('[data-f]').forEach(i=>{const f=i.dataset.f;x[f]=f==='q'||f==='a'?Math.max(0,+i.value||0):i.value.trim();});if(!x.q)x.q=1;delete x.w;};
+     sh.querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>{take();open=+d.dataset.i;draw();const e=$('.ied');if(e&&e.scrollIntoView)e.scrollIntoView({block:'center'});});
+     const okb=$('#ie-ok');if(okb){const n=sh.querySelector('[data-f=n]');n.onchange=()=>{const g=sh.querySelector('[data-f=g]');if(g.value==='etc')g.value=guessGroup(n.value);};okb.onclick=()=>{take();open=-1;draw();};$('#ie-x').onclick=()=>{L.splice(open,1);open=-1;draw();};}
+     $('#is-add').onclick=()=>{take();L.push({b:'',n:'',q:1,u:'יח׳',a:0,g:'etc'});open=L.length-1;draw();const n=$('.ied [data-f=n]');if(n)n.focus();};
+     const ph=$('#is-ph');if(ph)ph.onclick=()=>{RC_TO=t.id;$('#f-gal').click();};const bk=$('#is-bk');if(bk)bk.onclick=()=>back(null);
+     $('#is-cl').onclick=()=>{take();claudeReceipt(j=>itemsSheet(t,Object.assign(r,{items:j.items,total:j.total||r.total,store:j.store||r.store}),back),()=>itemsSheet(t,Object.assign(r,{items:L}),back));};
+     $('#is-ok').onclick=()=>{take();const F=L.filter(x=>x.n&&x.n.trim());if(back){F.forEach(learn);return back(F);}if(!real)return closeSheet();if(F.length)setItems(real,{...r,items:F,total});else{delete real.items;delete real.rt;}save();closeSheet();render();toast(F.length?`🧾 נשמרו ${F.length} מוצרים`:'✅ נשמר');};});};
+  draw();}
+/* exact reading: Claude reads the photo, the answer is pasted back */
+const RC_PROMPT=()=>`קרא את הקבלה שבתמונה והחזר רק JSON, בלי שום טקסט נוסף, במבנה הזה:
+{"store":"שם החנות","date":"YYYY-MM-DD","total":0.00,"items":[{"b":"ברקוד או ריק","n":"שם מוצר קריא בעברית","q":1,"u":"יח","a":0.00,"g":"veg"}]}
+כללים: a הוא הסכום ששולם על השורה אחרי הנחות. מוצר במשקל: u="קג" ו-q הוא המשקל. אותו ברקוד כמה פעמים: שורה אחת עם q מתאים. הנחה מפחיתים מהמוצר שלה, והנחת כמות מחלקים בין המוצרים שלה. סכום כל ה-a צריך להיות שווה ל-total.
+g הוא אחד מאלה: ${GROUPS.map(([k,,n])=>k+'='+n).join(', ')}.`;
+function parseClaude(txt){const s=String(txt||''),i=s.indexOf('{'),j=s.lastIndexOf('}');if(i<0||j<i)return null;let o;try{o=JSON.parse(s.slice(i,j+1).replace(/[“”]/g,'"'));}catch(e){return null;}if(!Array.isArray(o.items))return null;const items=o.items.map(x=>{const b=String(x.b||'').replace(/\D/g,'');return {b:eanOk(b)?b:'',n:String(x.n||'').trim().slice(0,60),q:+x.q>0?+x.q:1,u:/ק/.test(String(x.u||''))?'ק״ג':'יח׳',a:r2(+x.a||0),g:GROUPS.some(g=>g[0]===x.g)?x.g:guessGroup(x.n)};}).filter(x=>x.n);return items.length?{items,total:+o.total||0,store:String(o.store||'').slice(0,40)}:null;}
+function claudeReceipt(done,cancel){sheet(`<h2>🤖 קריאה מדויקת עם Claude</h2><p class="sub">מתאים לקבלה ארוכה או מקומטת. את התמונה שולחים מהחשבון שלך ב-Claude.</p>${stepsHtml(['מעתיקים את ההוראות:<br>'+copyBtn('cr-c','העתקת ההוראות'),'באפליקציית Claude מצרפים את תמונת הקבלה, מדביקים את ההוראות ושולחים.','מעתיקים את כל התשובה, חוזרים לכאן ומדביקים:<br><textarea class="in" id="cr-t" rows="3" placeholder="הדבקת התשובה" style="margin-top:8px"></textarea>'])}<div id="cr-m" class="small"></div><button class="btn sec" id="cr-b" style="margin-top:8px">חזרה</button>`,()=>{
+  $('#cr-c').onclick=()=>copy(RC_PROMPT());$('#cr-b').onclick=cancel;$('#cr-t').oninput=()=>{const v=$('#cr-t').value;if(!v.trim())return;const j=parseClaude(v);if(!j){$('#cr-m').textContent='⚠️ זו לא תשובה מלאה. צריך להעתיק את כולה, מהסוגריים הראשונים ועד האחרונים.';return;}done(j);};});}
+
+/* ========== GROCERIES: what I buy and how much ========== */
+let GP='m',GQ='',GG='';
+function groc(from){const T=D.tx.filter(t=>t.d>=from&&t.d<=today()),sup=T.filter(isSuper),rec=T.filter(t=>t.items&&t.items.length),pr=new Map(),gr={};let items=0;
+  rec.slice().sort((a,b)=>a.d.localeCompare(b.d)).forEach(t=>t.items.forEach(x=>{const k=prodKey(x);let p=pr.get(k);if(!p)pr.set(k,p={k,b:eanOk(x.b)?x.b:'',u:x.u,q:0,a:0,buys:[]});p.n=x.n;p.g=x.g||'etc';p.q=r3(p.q+x.q);p.a=r2(p.a+x.a);p.buys.push({d:t.d,q:x.q,a:x.a,p:r2(x.a/(x.q||1)),st:t.st||t.n,id:t.id});gr[p.g]=(gr[p.g]||0)+x.a;items+=x.a;}));
+  return {sup,rec,items,gr,all:sum(sup),P:[...pr.values()].sort((a,b)=>b.a-a.a)};}
+const gFrom=()=>GP==='m'?curM()+'-01':GP==='3'?ymd(new Date(Date.now()-92*864e5)):'2000-01-01';
+const qty=p=>r2(p.q)+' '+p.u;
+function trend(p){if(p.buys.length<2)return '';const a=p.buys[p.buys.length-2].p,b=p.buys[p.buys.length-1].p;if(!a||Math.abs(b-a)/a<.03)return '';return b>a?` · <b style="color:var(--bad)">התייקר ${Math.round((b/a-1)*100)}%</b>`:` · <b style="color:var(--inc)">הוזל ${Math.round((1-b/a)*100)}%</b>`;}
+function grocCard(){const G=groc(gFrom()),miss=G.sup.filter(t=>!t.items).sort((a,b)=>b.d.localeCompare(a.d));
+  let h=`<div class="cfilt">${[['m','החודש'],['3','3 חודשים'],['a','הכול']].map(([k,n])=>`<button data-gp="${k}" class="${GP===k?'on':''}">${n}</button>`).join('')}</div><div class="card"><h3>🛒 קניות בסופר</h3><div class="kpi"><div><b>${fmt(G.all)}</b><span>הוצאת בסופר</span></div><div><b>${G.rec.length}</b><span>קבלות מפורטות</span></div><div><b>${G.P.length}</b><span>מוצרים שונים</span></div></div>
+   <button class="btn" id="g-add" style="margin-top:12px">📷 הוספת קבלה</button></div>`;
+  if(!G.P.length)h+=`<div class="empty"><div class="e">🧾</div><b>עוד אין מוצרים${GP==='m'?' החודש':''}</b>מצלמים קבלה, ורואים כאן מה קנית, כמה ובאיזה מחיר</div>`;
+  else{const gs=GROUPS.map(g=>[...g,G.gr[g[0]]||0]).filter(g=>g[3]>0).sort((a,b)=>b[3]-a[3]),mx=gs.length?gs[0][3]:1;
+    h+=`<div class="card"><h3>לפי סוג <small>${fmt(G.items)}</small></h3>${gs.map(([k,ic,n,a])=>`<div class="gb ${GG===k?'on':''}" data-gg="${k}"><span>${ic} ${n}</span><div class="pbar"><i style="width:${Math.max(3,a/mx*100)}%"></i></div><b>${fmt(a)}</b></div>`).join('')}</div>
+    <div class="card"><h3>המוצרים שלי ${GG?`<button class="chip" id="g-all">${grp(GG)[1]} ${grp(GG)[2]} ✕</button>`:''}</h3><input class="in" id="g-q" placeholder="🔍 חיפוש מוצר" value="${esc(GQ)}"><div id="g-l"></div></div>`;}
+  if(miss.length)h+=`<div class="card"><h3>קניות בלי פירוט <small>${miss.length}</small></h3><p class="small muted" style="margin-top:0">לוחצים על קנייה כדי לצרף לה קבלה.</p>${miss.slice(0,8).map(t=>`<div class="it" data-gm="${t.id}"><div class="ic">🧾</div><div class="t"><b>${esc(t.n)}</b><span>${dayName(t.d)}</span></div><div class="v">${fmt2(t.a)}</div></div>`).join('')}</div>`;
+  if(G.P.length)h+=`<div class="card"><h3>🔗 לאפליקציה אחרת</h3><p class="small muted" style="margin-top:0">כל המוצרים, הכמויות, המחירים והברקודים בקובץ מסודר.</p><div class="grid2"><button class="btn sec" id="g-json">⬇️ קובץ JSON</button><button class="btn sec" id="g-csv">📊 Excel</button></div></div>`;
+  return h;}
+function grocList(){const e=$('#g-l');if(!e)return;const q=GQ.trim(),P=groc(gFrom()).P.filter(p=>(!GG||p.g===GG)&&(!q||p.n.includes(q)||p.b.includes(q)));e.innerHTML=P.slice(0,80).map(p=>`<div class="it" data-gk="${esc(p.k)}"><div class="ic">${grp(p.g)[1]}</div><div class="t"><b>${esc(p.n)}</b><span>${qty(p)} · ${p.buys.length===1?'קנייה אחת':p.buys.length+' קניות'}${trend(p)}</span></div><div class="v">${fmt2(p.a)}</div></div>`).join('')||'<p class="muted small">לא נמצא מוצר כזה.</p>';e.querySelectorAll('[data-gk]').forEach(r=>r.onclick=()=>prodSheet(r.dataset.gk));}
+function bindGroc(){$$('[data-gp]').forEach(b=>b.onclick=()=>{GP=b.dataset.gp;GG='';render();});$$('[data-gg]').forEach(b=>b.onclick=()=>{GG=GG===b.dataset.gg?'':b.dataset.gg;render();});const a=$('#g-all');if(a)a.onclick=()=>{GG='';render();};const q=$('#g-q');if(q)q.oninput=()=>{GQ=q.value;grocList();};grocList();
+  $('#g-add').onclick=()=>{RC_TO='';$('#f-gal').click();};$$('[data-gm]').forEach(r=>r.onclick=()=>itemsSheet(D.tx.find(t=>t.id===r.dataset.gm)));const j=$('#g-json');if(j)j.onclick=()=>dl(JSON.stringify(grocExport(),null,1),'groceries-'+today()+'.json','application/json');
+  const c=$('#g-csv');if(c)c.onclick=()=>dl('\ufeff'+[['תאריך','חנות','ברקוד','מוצר','סוג','כמות','יחידה','שולם']].concat(grocExport().purchases.map(x=>[x.date,x.store,x.barcode,x.name,grp(x.group)[2],x.qty,x.unit,x.paid])).map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n'),'groceries-'+today()+'.csv','text/csv');}
+function prodSheet(k){const p=groc('2000-01-01').P.find(x=>x.k===k);if(!p)return;const B=p.buys.slice().reverse(),un=p.u==='ק״ג'?'לק״ג':'ליחידה',days=[...new Set(p.buys.map(b=>b.d))],every=days.length>1?Math.round((new Date(days[days.length-1])-new Date(days[0]))/864e5/(days.length-1)):0;
+  sheet(`<h2>${grp(p.g)[1]} ${esc(p.n)}</h2><p class="sub">${qty(p)} · ${fmt2(p.a)} בסך הכול${every?` · בערך כל ${every} ימים`:''}</p><div class="kpi"><div><b>${fmt2(B[0].p)}</b><span>מחיר אחרון ${un}</span></div><div><b>${fmt2(p.a/p.q)}</b><span>מחיר ממוצע</span></div><div><b>${fmt2(Math.min(...p.buys.map(b=>b.p)))}</b><span>הכי זול</span></div></div>
+  <label class="f">שם<input class="in" id="ps-n" maxlength="60" value="${esc(p.n)}"></label><label class="f">סוג<select class="in" id="ps-g">${GROUPS.map(([g,ic,n])=>`<option value="${g}"${p.g===g?' selected':''}>${ic} ${n}</option>`).join('')}</select></label><button class="btn" id="ps-s" style="margin-top:12px">שמירה</button>
+  <h3 style="margin:18px 0 4px">מתי קנית</h3>${B.slice(0,30).map(b=>`<div class="it" data-pt="${b.id}"><div class="t"><b>${dayName(b.d)}</b><span>${esc(b.st||'')} · ${r3(b.q)} ${p.u} · ${fmt2(b.p)} ${un}</span></div><div class="v">${fmt2(b.a)}</div></div>`).join('')}${p.b?`<p class="small muted" dir="ltr" style="text-align:center">${p.b}</p>`:''}`,s=>{
+   $('#ps-s').onclick=()=>{const n=$('#ps-n').value.trim(),g=$('#ps-g').value;if(!n)return;D.tx.forEach(t=>(t.items||[]).forEach(x=>{if(prodKey(x)===k){x.n=n;x.g=g;learn(x);}}));if(!p.b){D.prod=D.prod||{};D.prod[k]={n,g};}save();closeSheet();render();toast('✅ עודכן בכל הקבלות');};s.querySelectorAll('[data-pt]').forEach(r=>r.onclick=()=>itemsSheet(D.tx.find(t=>t.id===r.dataset.pt)));});}
+/* stable format for other apps */
+function grocExport(){const P=groc('2000-01-01').P,un=p=>p.u==='ק״ג'?'kg':'unit';return {schema:'money-city.groceries/1',exported:new Date().toISOString(),currency:'ILS',groups:Object.fromEntries(GROUPS.map(([k,,n])=>[k,n])),
+  products:P.map(p=>({id:p.k,barcode:p.b||null,name:p.n,group:p.g,unit:un(p),timesBought:p.buys.length,qty:p.q,spent:p.a,lastPrice:p.buys[p.buys.length-1].p,avgPrice:r2(p.a/p.q),firstBought:p.buys[0].d,lastBought:p.buys[p.buys.length-1].d})),
+  purchases:P.flatMap(p=>p.buys.map(b=>({date:b.d,store:b.st||'',productId:p.k,barcode:p.b||null,name:p.n,group:p.g,qty:b.q,unit:un(p),paid:b.a}))).sort((a,b)=>a.date.localeCompare(b.date))};}
 /* voice */
 function parseSpoken(txt){const s=String(txt||'').replace(/,/g,'');const WORDS={'אחד':1,'שניים':2,'שתיים':2,'שלוש':3,'ארבע':4,'חמש':5,'שש':6,'שבע':7,'שמונה':8,'תשע':9,'עשר':10,'עשרים':20,'שלושים':30,'ארבעים':40,'חמישים':50,'שישים':60,'שבעים':70,'שמונים':80,'תשעים':90,'מאה':100,'מאתיים':200,'אלף':1000};
   let a=null;const m=s.match(/\d+(?:\.\d+)?/);if(m)a=+m[0];else{let v=0;s.split(/\s+/).forEach(w=>{w=w.replace(/^ו/,'');if(WORDS[w])v+=WORDS[w];});if(v)a=v;}
@@ -781,12 +953,13 @@ async function opsPull(force){let tk=null,pw=null;try{tk=localStorage.getItem('s
   try{const r=await fetch('https://api.github.com/repos/lior58525852-dot/kesef/contents/sync/v2/ops.json?ref=main',{cache:'no-store',headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github.raw'}});if(!r.ok){D.opsErr='GitHub '+r.status;return 0;}D.opsT=Date.now();const o=await r.json();
     const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));const S=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(o.iv)},await seedKey(pw),b(o.ct))));
     D.opsDone=D.opsDone||[];let n=0;
-    for(const op of S.ops||[]){if(D.opsDone.includes(op.id))continue;if(!/^(rec-upsert|cards-set|rec-card|tx-fix|tx-merge|tx-add)$/.test(op.type))continue; // a newer version will do it
+    for(const op of S.ops||[]){if(D.opsDone.includes(op.id))continue;if(!/^(rec-upsert|cards-set|rec-card|items-set|tx-fix|tx-merge|tx-add)$/.test(op.type))continue; // a newer version will do it
       if(op.type==='rec-upsert'){D.rec=D.rec||[];const re=new RegExp(op.match,'i');const ex=D.rec.find(r=>re.test(r.n));const c=ex?ex.c:((D.cats.find(c=>new RegExp(op.cat||'מנוי','i').test(c.n))||cat('other')).id);
         if(ex){D.rec=D.rec.filter(r=>r!==ex);if(op.dropForecast){const m=curM();D.tx=D.tx.filter(t=>!(t.src==='recurring'&&re.test(t.n)&&t.d.startsWith(m)&&Math.abs(t.a-ex.a)<1));}}
         D.rec.push({id:'r'+uid(),n:op.rec.n,a:+op.rec.a,day:+op.rec.day||1,c,from:op.rec.from||today()});n++;}
       if(op.type==='cards-set'){cards();for(const c of op.cards||[]){const ex=D.cards.find(x=>x.id===c.id);if(ex)Object.assign(ex,c);else D.cards.push({...c});}if(op.apCard)D.apCard=op.apCard;n++;}
       if(op.type==='rec-card'){const re=new RegExp(op.match,'i');(D.rec||[]).forEach(r=>{if(re.test(r.n))r.card=op.card;});D.tx.forEach(t=>{if(t.src==='recurring'&&re.test(t.n||'')&&!t.card)t.card=op.card;});n++;}
+      if(op.type==='items-set'){const t=D.tx.find(t=>!t.items&&Math.abs(t.a-op.a)<0.01&&Math.abs(new Date(t.d)-new Date(op.d))<=2*864e5);if(t){setItems(t,{items:op.items.map(x=>({u:'יח׳',q:1,g:guessGroup(x.n),...x})),total:op.total,store:op.store});n++;}}
       if(op.type==='tx-fix'){const re=new RegExp(op.match,'i');const t=D.tx.find(t=>re.test(t.n||'')&&Math.abs(t.a-op.a)<0.01&&t.d>=op.from&&t.d<=op.to);if(t){Object.assign(t,op.set);n++;}}
       if(op.type==='tx-merge'){const used=new Set();for(const it of op.items||[]){const dd=new Date(it.d);let best=null,bd=1e9;
           for(const t of D.tx){if(used.has(t.id)||Math.abs(t.a-it.a)>=0.5)continue;const df=Math.abs(new Date(t.d)-dd);if(df>3*864e5)continue;const sc=df+(normN(t.n).slice(0,4)&&normN(it.n).toLowerCase().includes(normN(t.n).slice(0,4))?0:5*864e5);if(sc<bd){best=t;bd=sc;}}
