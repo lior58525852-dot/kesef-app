@@ -177,7 +177,7 @@ const today=()=>ymd(new Date());const curM=()=>today().slice(0,7);
 const dim=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const dd=d=>{const x=new Date(d+'T12:00:00');return x.getDate()+'/'+(x.getMonth()+1);};
 const MN=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
-const VERSION='2.7';
+const VERSION='2.7.1';
 const API='https://kzqqmcmflkbeiuytcuql.supabase.co/functions/v1/app'; // shared inbox: payments wait here until this device pulls them
 const DEF_CATS=[
  {id:'sup',ic:'🛒',n:'סופר',b:1200,bld:'market'},{id:'rest',ic:'🍽️',n:'אוכל בחוץ',b:600,habit:1,bld:'cafe'},{id:'del',ic:'🛵',n:'משלוחים',b:200,habit:1,bld:'kiosk'},
@@ -349,12 +349,12 @@ function fixWord(w){const c=w.replace(/[^א-ת']/g,'');if(c.length<4||VOC.includ
 function cleanName(s){let n=s;if(/[א-ת]{2}/.test(n))n=n.replace(/(^|\s)[A-Za-z]{1,4}(?=\s|$)/g,' ');
   return n.replace(/[()][^()א-ת]*[א-ת]{0,1}שקי[^\s]*|\)[^()]{0,8}\(|\([^()]{0,8}\)/g,' ').replace(/[|=~_{}\[\]<>₪+*¥—“”]/g,' ').replace(/(^|\s)[-.,:;'"\/\\]+(?=\s|$)/g,' ').replace(/(^|\s)[-.,:]+\s*/g,' ').replace(/\s+/g,' ').trim().replace(/^(\d+ )+(?=[א-ת])/,'').replace(/( [^ ])+$/,'').split(' ').map(fixWord).join(' ').trim().slice(0,40);}
 const RX_DISC=/ה[נג][חתוה]ה|הנחתה|הגוה/;
-function itemsParse(text){const L=String(text||'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').split(/\n/).map(x=>x.replace(/\s+/g,' ').replace(/(\d) ?, ?(\d{2})(?!\d)/g,'$1.$2').trim()).filter(Boolean);
+function itemsParse(text){const L=String(text||'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').split(/\n/).map(x=>x.replace(/\s+/g,' ').replace(/(\d) ?, ?(\d{2})(?!\d)/g,'$1.$2').replace(/(\d\.\d0)1(?= |$)/g,'$1').trim()).filter(Boolean);
   const out=[];let pend=null,started=false,wait=false,prev='';const heN=t=>(t.match(/[א-ת]/g)||[]).length;const P=/\d{1,4}\.\d{2}(?!\d)/g;
   for(const l of L){if(out.length>2&&/פריטים|לתשלום|סה["״']?כ|מע["״'* ]{0,2}[מהח](?![א-ת])|מע["״]|אשראי|מז[ו]?מ|עודף|\d\d[. ]?00 ?%|UID|RRN|TVR|AID|ATC/.test(l)&&!/\d{11,}/.test(l)&&!RX_DISC.test(l))break;
-    const bm=l.match(/(?<!\d)(?!000)\d{11,14}(?!\d)/);let bc=bm?bm[0]:'',rest=bc?l.replace(bc,' '):l;if(!bc){const m=l.match(/(\d{4,9}) (\d{4,9})/);if(m){const v=[m[1]+m[2],m[2]+m[1]].filter(x=>x.length>=11&&x.length<=14);bc=v.find(eanOk)||v[0]||'';if(bc)rest=l.replace(m[0],' ');}}
+    const bm=l.match(/(?<!\d)(?!000)\d{11,14}(?!\d)/);let bc=bm?bm[0]:'',rest=bc?l.replace(bc,' '):l;if(!bc){const m=l.match(/(\d{6,8})(וו|וI|Iו)(\d{3,5})(?!\d)/);if(m&&(m[1]+m[3]).length===11){bc=m[3]+'11'+m[1];rest=l.replace(m[0],' ');}}if(!bc){const m=l.match(/(\d{4,9}) (\d{4,9})/);if(m){const v=[m[1]+m[2],m[2]+m[1]].filter(x=>x.length>=11&&x.length<=14);bc=heN(l)>2||/\d\.\d{2}/.test(l)?v.find(eanOk)||v[0]||'':'';if(bc)rest=l.replace(m[0],' ');}}
     const nums=(rest.match(P)||[]).map(Number);const minus=/\d\.\d{2} ?[-–]/.test(rest)||/(^| )[-–] ?\d+\.\d{2}/.test(rest);const heb=/[א-ת]{2}/.test(rest);
-    const kg=/ק["״'*]? ?[גוז3]|קיל|ק'ל|["״]ג|ק["״]1/.test(rest)&&/\d\.\d/.test(rest);
+    const wq=!bc&&nums.length>1&&(rest.match(/(?<![\d.])\d{1,2}\.\d{3}(?!\d)/g)||[]).some(q=>+q&&Math.abs(+q*nums[0]-nums[nums.length-1])<.02);const kg=wq||/ק["״'*] ?[גוז3]|(^| )ק ?ג( |$)|קיל|ק'ל|["״]ג|ק["״]1/.test(rest)&&/\d\.\d/.test(rest);
     if(wait&&!bc){wait=false;if(nums.length&&out.length&&!pend){discount(out,nums[nums.length-1]);continue;}}
     if(!bc&&!kg&&(RX_DISC.test(rest)||/^[*+] /.test(l)||(minus&&nums.length&&out.length&&!/^\d{3,5} [א-ת]/.test(l)))){if(nums.length&&out.length&&(minus||!/ ב\.?$/.test(l)))discount(out,nums[nums.length-1]);else wait=true;pend=null;continue;}
     if(!bc&&RX_DISC.test(rest)){if(minus&&out.length&&nums.length)discount(out,nums[nums.length-1]);pend=null;continue;}
@@ -367,7 +367,8 @@ function itemsParse(text){const L=String(text||'').replace(/[\u200e\u200f\u202a-
     if(heb&&nums.length&&!/קבלה|חשבונית|תאריך|עוסק|טלפון|קופ|שעה|כרטיס|לקוח|נקוד|:\d\d/.test(l)&&(started||/\d\.\d{2}\D{0,3}$/.test(l))){const n=cleanName(rest.replace(P,' '));const a=nums[nums.length-1];if(n.replace(/[^א-תA-Za-z]/g,'').length>=3&&a>0&&a<2000)out.push({b:'',n,q:um?+um[1]:1,u:'יח׳',a});}
   }
   /* where most products carry a barcode, anything after the last one is the payment slip */
-  if(out.filter(x=>x.b).length>=5)while(out.length&&!out[out.length-1].b&&out[out.length-1].u!=='ק״ג')out.pop();
+  const real=x=>x.u==='ק״ג'||(x.b&&(eanOk(x.b)||x.a>0)); // card approval numbers look like codes but have no price
+  if(out.filter(x=>x.b).length>=5)while(out.length&&!real(out[out.length-1]))out.pop();
   if(out.filter(x=>x.b).length>=5)while(out.length&&!out[0].b&&out[0].u!=='ק״ג')out.shift();
   return out;}
 function discount(out,d){const x=out[out.length-1];if(!(d>0))return;const many=out.length>1&&out[out.length-2].a===x.a;if(d<=x.a*.6||!many){if(d<x.a){x.a=r2(x.a-d);x.ds=r2((x.ds||0)+d);}return;}
@@ -376,7 +377,7 @@ function receiptTotal(text){const L=String(text||'').split(/\n/).map(l=>l.replac
   const t=f(/לתשלום|סה["״']?כ(?! פריט)|סך הכל|total/i),card=f(/אשרא/),cash=f(/מזומ/),change=f(/עוד[ףפ]/);const ex=f(/פטור/),tx=f(/חייב|ייבר? מע/),va=f(/1[78]\.00 ?%|%? ?1[78]\.00/)||f(/^\D*מע["״']?מ \d/);
   const pay=r2(card+cash-change),vat=tx&&va?r2(ex+tx+va):0;return {t:t||vat||(card||cash?pay:0),card,cash};}
 /* two readings of the same paper: keep what they agree on, take a valid barcode from either, and let the printed total settle doubtful prices */
-function mergeReads(A,B,total){const sim=(x,y)=>{let s=0;if(x.b&&y.b){const n=Math.min(x.b.length,y.b.length),k=Math.abs(x.b.length-y.b.length);let d=k,e=k;for(let i=0;i<n;i++){if(x.b[i]!==y.b[i])d++;if(x.b[x.b.length-1-i]!==y.b[y.b.length-1-i])e++;}s+=Math.min(d,e)<=3?3:-3;}if(x.code&&x.code===y.code)s+=3;if(Math.abs(x.a-y.a)<.01)s+=1.5;const p=normN(x.n),q=normN(y.n);let c=0;for(let i=0;i+1<p.length;i++)if(q.includes(p.slice(i,i+2)))c++;return s+2*c/Math.max(3,p.length-1)-1;};
+function mergeReads(A,B,total){const sim=(x,y)=>{let s=0;if(x.b&&y.b){const n=Math.min(x.b.length,y.b.length),k=Math.abs(x.b.length-y.b.length);let d=k,e=k;for(let i=0;i<n;i++){if(x.b[i]!==y.b[i])d++;if(x.b[x.b.length-1-i]!==y.b[y.b.length-1-i])e++;}s+=Math.min(d,e)<=3||(n>8&&editDist(x.b,y.b,3)<=3)?3:-3;}if(x.code&&x.code===y.code)s+=3;if(Math.abs(x.a-y.a)<.01)s+=1.5;const p=normN(x.n),q=normN(y.n);let c=0;for(let i=0;i+1<p.length;i++)if(q.includes(p.slice(i,i+2)))c++;return s+2*c/Math.max(3,p.length-1)-1;};
   const n=A.length,m=B.length,S=Array.from({length:n+1},()=>new Array(m+1).fill(0)),M=A.map(x=>B.map(y=>sim(x,y)));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)S[i][j]=Math.max(S[i+1][j],S[i][j+1],M[i][j]>0?S[i+1][j+1]+M[i][j]:-1);
   const out=[],hb=z=>(z.n.match(/[א-ת]/g)||[]).length-2*(z.n.match(/[A-Za-z0-9|]/g)||[]).length;let i=0,j=0;
   while(i<n||j<m){if(i<n&&j<m&&M[i][j]>0&&S[i][j]===S[i+1][j+1]+M[i][j]){const x={...A[i]},y=B[j];x.b=bestCode(x.b,y.b);if(hb(y)>hb(x))x.n=y.n;if(Math.abs(x.a-y.a)>.009){if(!x.a||(x._p&&!y._p)){x.a=y.a;x.q=y.q;x.u=y.u;}else if(y.a&&!y._p)x.alt=[y.a,y.q,y.u];}out.push(x);i++;j++;}
