@@ -140,7 +140,8 @@ body{background:#eef0f6}}
 .stp{list-style:none;counter-reset:s;margin:14px 0 0;padding:0}.stp li{counter-increment:s;display:flex;gap:12px;padding:0 0 16px;line-height:1.65;font-size:15.5px}.stp li:before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--accS);color:var(--acc);font-weight:800;display:grid;place-items:center;font-size:14px}
 .cpy{margin-top:8px}.cst{background:#fff7ed;color:#9a3412;border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.6}.cst.ok{background:#ecfdf5;color:#065f46}#sheet details p{line-height:1.65}
 .pbar{height:8px;border-radius:9px;background:#e8eaf2;overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;background:var(--acc);border-radius:9px;transition:width .3s}
-.gb{display:grid;grid-template-columns:128px 1fr 62px;align-items:center;gap:10px;padding:9px 6px;border-radius:12px;font-size:14.5px;cursor:pointer}.gb.on{background:var(--accS)}.gb .pbar{margin:0}.gb b{text-align:left}
+.gb{display:grid;grid-template-columns:128px 1fr 62px;align-items:center;gap:10px;padding:9px 6px;border-radius:12px;font-size:14.5px;cursor:pointer}.gb.hb{cursor:default;grid-template-columns:150px 1fr 62px}.slr{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);font-size:16px}.slr input{width:22px;height:22px;flex:none}.slr span{flex:1}.slr b{font-size:13.5px;color:var(--mut)}.slr.dn span{text-decoration:line-through;color:var(--mut)}
+.gb.on{background:var(--accS)}.gb .pbar{margin:0}.gb b{text-align:left}
 .ied{background:#f3f4f6;border-radius:16px;padding:12px;margin:8px 0}.ied .in{margin-top:6px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:12.5px;color:var(--mut);margin-top:8px}.attl{display:flex;gap:10px;align-items:flex-start;background:var(--accS);border-radius:14px;padding:12px;margin-top:10px;font-size:14.5px;line-height:1.5}.attl input{width:22px;height:22px;flex:none}.note.good{background:#ecfdf5;color:#065f46}
 .cchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.cchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:650;color:var(--ink)}.cchip.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .cfilt{display:flex;gap:8px;overflow-x:auto;margin:10px 0 4px;padding-bottom:2px;scrollbar-width:none}.cfilt::-webkit-scrollbar{display:none}.cfilt button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:650;color:#374151;white-space:nowrap}.cfilt button.on{background:#111827;border-color:#111827;color:#fff}
@@ -177,7 +178,7 @@ const today=()=>ymd(new Date());const curM=()=>today().slice(0,7);
 const dim=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const dd=d=>{const x=new Date(d+'T12:00:00');return x.getDate()+'/'+(x.getMonth()+1);};
 const MN=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
-const VERSION='2.7.1';
+const VERSION='2.8';
 const API='https://kzqqmcmflkbeiuytcuql.supabase.co/functions/v1/app'; // shared inbox: payments wait here until this device pulls them
 const DEF_CATS=[
  {id:'sup',ic:'🛒',n:'סופר',b:1200,bld:'market'},{id:'rest',ic:'🍽️',n:'אוכל בחוץ',b:600,habit:1,bld:'cafe'},{id:'del',ic:'🛵',n:'משלוחים',b:200,habit:1,bld:'kiosk'},
@@ -260,7 +261,7 @@ function render0(){const m=$('#main');
     $$('[data-ins]').forEach(b=>b.onclick=()=>{INS=b.dataset.ins;render();});const b=$('#insb');
     if(INS==='city'){b.innerHTML=cityCard();cityBind();}
     if(INS==='bud'){b.innerHTML=budCard();bindBud();}
-    if(INS==='sup'){b.innerHTML=grocCard();bindGroc();}
+    if(INS==='sup'){b.innerHTML=supHtml();bindSup();}
     if(INS==='goals'){b.innerHTML=goalsCard()+debtsCard();bindGoals();bindDebts();}
     if(INS==='tm'){b.innerHTML=tmCard();bindTm();}
     if(INS==='cal')b.innerHTML=calCard();}
@@ -480,7 +481,7 @@ function grocCard(){const G=groc(gFrom()),miss=G.sup.filter(t=>!t.items).sort((a
     h+=`<div class="card"><h3>לפי סוג <small>${fmt(G.items)}</small></h3>${gs.map(([k,ic,n,a])=>`<div class="gb ${GG===k?'on':''}" data-gg="${k}"><span>${ic} ${n}</span><div class="pbar"><i style="width:${Math.max(3,a/mx*100)}%"></i></div><b>${fmt(a)}</b></div>`).join('')}</div>
     <div class="card"><h3>המוצרים שלי ${GG?`<button class="chip" id="g-all">${grp(GG)[1]} ${grp(GG)[2]} ✕</button>`:''}</h3><input class="in" id="g-q" placeholder="🔍 חיפוש מוצר" value="${esc(GQ)}"><div id="g-l"></div></div>`;}
   if(miss.length)h+=`<div class="card"><h3>קניות בלי פירוט <small>${miss.length}</small></h3><p class="small muted" style="margin-top:0">לוחצים על קנייה כדי לצרף לה קבלה.</p>${miss.slice(0,8).map(t=>`<div class="it" data-gm="${t.id}"><div class="ic">🧾</div><div class="t"><b>${esc(t.n)}</b><span>${dayName(t.d)}</span></div><div class="v">${fmt2(t.a)}</div></div>`).join('')}</div>`;
-  if(G.P.length)h+=`<div class="card"><h3>🔗 לאפליקציה אחרת</h3><p class="small muted" style="margin-top:0">כל המוצרים, הכמויות, המחירים והברקודים בקובץ מסודר.</p><div class="grid2"><button class="btn sec" id="g-json">⬇️ קובץ JSON</button><button class="btn sec" id="g-csv">📊 Excel</button></div></div>`;
+  if(G.P.length||G.sup.length)h+=`<div class="card"><h3>🔗 לאפליקציה אחרת</h3><p class="small muted" style="margin-top:0">כל המוצרים, הכמויות והמחירים בקובץ מסודר. בקובץ JSON יש גם את כל קניות האוכל, כולל כאלה בלי קבלה.</p><div class="grid2"><button class="btn sec" id="g-json">⬇️ קובץ JSON</button><button class="btn sec" id="g-csv">📊 Excel</button></div></div>`;
   return h;}
 function grocList(){const e=$('#g-l');if(!e)return;const q=GQ.trim(),P=groc(gFrom()).P.filter(p=>(!GG||p.g===GG)&&(!q||p.n.includes(q)||p.b.includes(q)));e.innerHTML=P.slice(0,80).map(p=>`<div class="it" data-gk="${esc(p.k)}"><div class="ic">${grp(p.g)[1]}</div><div class="t"><b>${esc(p.n)}</b><span>${qty(p)} · ${p.buys.length===1?'קנייה אחת':p.buys.length+' קניות'}${trend(p)}</span></div><div class="v">${fmt2(p.a)}</div></div>`).join('')||'<p class="muted small">לא נמצא מוצר כזה.</p>';e.querySelectorAll('[data-gk]').forEach(r=>r.onclick=()=>prodSheet(r.dataset.gk));}
 function bindGroc(){$$('[data-gp]').forEach(b=>b.onclick=()=>{GP=b.dataset.gp;GG='';render();});$$('[data-gg]').forEach(b=>b.onclick=()=>{GG=GG===b.dataset.gg?'':b.dataset.gg;render();});const a=$('#g-all');if(a)a.onclick=()=>{GG='';render();};const q=$('#g-q');if(q)q.oninput=()=>{GQ=q.value;grocList();};grocList();
@@ -494,7 +495,55 @@ function prodSheet(k){const p=groc('2000-01-01').P.find(x=>x.k===k);if(!p)return
 /* stable format for other apps */
 function grocExport(){const P=groc('2000-01-01').P,un=p=>p.u==='ק״ג'?'kg':'unit';return {schema:'money-city.groceries/1',exported:new Date().toISOString(),currency:'ILS',groups:Object.fromEntries(GROUPS.map(([k,,n])=>[k,n])),
   products:P.map(p=>({id:p.k,barcode:p.b||null,name:p.n,group:p.g,unit:un(p),timesBought:p.buys.length,qty:p.q,spent:p.a,lastPrice:p.buys[p.buys.length-1].p,avgPrice:r2(p.a/p.q),firstBought:p.buys[0].d,lastBought:p.buys[p.buys.length-1].d})),
-  purchases:P.flatMap(p=>p.buys.map(b=>({date:b.d,store:b.st||'',productId:p.k,barcode:p.b||null,name:p.n,group:p.g,qty:b.q,unit:un(p),paid:b.a}))).sort((a,b)=>a.date.localeCompare(b.date))};}
+  purchases:P.flatMap(p=>p.buys.map(b=>({date:b.d,store:b.st||'',productId:p.k,barcode:p.b||null,name:p.n,group:p.g,qty:b.q,unit:un(p),paid:b.a}))).sort((a,b)=>a.date.localeCompare(b.date)),visits:foodVisits()};}
+/* ========== FOOD HABITS: from purchases already recorded (no receipts needed) + shopping list + basket mix ========== */
+let GV='p';const NEED=5; // detailed receipts before product habits and the basket mix mean anything
+const SHOPS=[['campus','🎓','קנטינה בקמפוס',/כוורת|caveret|קנטינ|קפטרי/i],['vend','🥤','קיוסק ומכונות',/אוטומט|קיוסק|מש ?- ?קר|vending/i],['green','🥬','ירקן',/ירקות|בוסתן|ירקן/],['butch','🥩','קצביה ודגים',/קצב|הבשר|אטליז|דגים|מעדני/],['bake','🍞','מאפייה',/לחם|חלה|בייקרי|מאפ|נאמן|קונדיטור|bakery/i],
+ ['super','🛒','סופר גדול',/שופרסל|רמי לוי|carrefour|קרפור|ויקטורי|יוחננוף|אושר עד|טיב טעם|יינות ביתן|חצי חינם|מגה|אלמה|alma|וולט מרקט|shufersal/i],['mini','🏪','מינימרקט ומכולת',/./]];
+const shopKind=n=>SHOPS.find(s=>s[3].test(n||''))||SHOPS[SHOPS.length-1];
+const eatKind=t=>{if(isSuper(t))return 'home';const c=cat(t.c),n=c.n||'';return /משלוח/.test(n)||/wolt|וולט|תן ביס|10bis|cibus|סיבוס/i.test(t.n||'')?'del':c.bld==='cafe'||/מסעד|קפה/.test(n)?'out':'';};
+const storeName=n=>String(n||'').replace(/^wolt · /i,'').replace(/\s*\|.*$/,'').replace(/\s+/g,' ').trim();
+/* only whole months, so a month in progress never looks like a drop */
+function habits(){const F=D.tx.filter(t=>t.d<curM()+'-01'&&t.a>0).map(t=>({d:t.d,a:t.a,n:t.n,k:eatKind(t)})),A=F.filter(t=>t.k);if(!A.length)return null;const first=F.reduce((m,t)=>t.d<m?t.d:m,'9999');let ms=[...new Set(F.map(t=>t.d.slice(0,7)))].sort();if(+first.slice(8)>4)ms=ms.filter(m=>m>first.slice(0,7));
+  ms=ms.slice(-12);if(!ms.length)return null;const T=A.filter(t=>t.d>=ms[0]+'-01'),n=ms.length,per=(k,l)=>sum(T.filter(t=>t.k===k&&l.includes(t.d.slice(0,7))))/l.length,last=ms.slice(-3),prev=ms.slice(-6,-3);
+  const kinds=[['home','🛒','סופר ומכולת'],['out','🍽️','בחוץ (מסעדות, קפה ובילוי)'],['del','🛵','משלוחים']].map(([k,ic,nm])=>({k,ic,nm,avg:per(k,ms),last:per(k,last),prev:prev.length===3?per(k,prev):0}));
+  const H=T.filter(t=>t.k==='home'),days=(new Date(+ms[n-1].slice(0,4),+ms[n-1].slice(5),0)-new Date(ms[0]+'-01'))/864e5+1,wd=[0,0,0,0,0,0,0];H.forEach(t=>wd[new Date(t.d+'T12:00').getDay()]++);
+  const group=(L,f)=>{const m=new Map();L.forEach(t=>{const k=f(t);const o=m.get(k)||{n:k,c:0,a:0,last:''};o.c++;o.a+=t.a;if(t.d>o.last)o.last=t.d;m.set(k,o);});return [...m.values()].sort((a,b)=>b.a-a.a);};
+  const types=SHOPS.map(s=>{const L=H.filter(t=>shopKind(t.n)===s);return {k:s[0],ic:s[1],nm:s[2],c:L.length,a:sum(L)};}).filter(x=>x.c).sort((a,b)=>b.a-a.a),small=H.filter(t=>t.a<40);
+  return {ms,n,kinds,H,week:H.length/days*7,avg:H.length?sum(H)/H.length:0,day:wd.indexOf(Math.max(...wd)),small:{c:small.length/n,a:sum(small)/n},types,stores:group(H,t=>storeName(t.n)).sort((a,b)=>b.c-a.c),del:group(T.filter(t=>t.k==='del'&&!/^wolt\+?$/i.test(t.n||'')),t=>storeName(t.n)).sort((a,b)=>b.c-a.c)};}
+const WD=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];const mName=m=>m.slice(5)+'/'+m.slice(2,4);const n1=x=>x>=10?Math.round(x):Math.round(x*10)/10;
+function habHtml(){const h=habits();let s='';
+  if(!h)s+='<div class="empty"><div class="e">🌱</div><b>עוד אין חודש מלא</b>אחרי חודש אחד של הוצאות רואים כאן איפה ומתי קונים אוכל</div>';
+  else{const mx=Math.max(1,...h.kinds.map(k=>k.avg)),tot=h.kinds.reduce((a,k)=>a+k.avg,0),tr=k=>{if(!k.prev||Math.abs(k.last/k.prev-1)<.1)return '';const p=Math.round((k.last/k.prev-1)*100);return `<div class="small" style="margin:-4px 6px 6px;color:${p>0?'var(--bad)':'var(--inc)'}">${p>0?'עלייה':'ירידה'} של ${Math.abs(p)}% ב-3 החודשים האחרונים (${fmt(k.last)} לחודש)</div>`;};
+    s+=`<div class="card"><h3>🍽️ אוכל בחודש ממוצע <small>${fmt(tot)}</small></h3>${h.kinds.filter(k=>k.avg>0).map(k=>`<div class="gb hb"><span>${k.ic} ${k.nm}</span><div class="pbar"><i style="width:${Math.max(3,k.avg/mx*100)}%"></i></div><b>${fmt(k.avg)}</b></div>${tr(k)}`).join('')}<p class="small muted">${h.n===1?'לפי '+mName(h.ms[0]):`לפי ${h.n} חודשים מלאים, ${mName(h.ms[0])} עד ${mName(h.ms[h.n-1])}`}. החודש הנוכחי לא נספר.</p></div>`;
+    if(h.H.length){const tm=h.types[0].a||1;s+=`<div class="card"><h3>🛒 איך קונים לבית</h3><div class="kpi"><div><b>${n1(h.week)}</b><span>קניות בשבוע</span></div><div><b>${fmt(h.avg)}</b><span>קנייה ממוצעת</span></div><div><b>${WD[h.day]}</b><span>היום הנפוץ</span></div></div>
+      ${h.small.c>=1?`<div class="note" style="margin-top:12px">קניות קטנות, עד ₪40: בערך ${n1(h.small.c)} בחודש, יחד ${fmt(h.small.a)}.</div>`:''}${h.types.map(t=>`<div class="gb hb"><span>${t.ic} ${t.nm}</span><div class="pbar"><i style="width:${Math.max(3,t.a/tm*100)}%"></i></div><b>${fmt(t.a/h.n)}</b></div>`).join('')}<p class="small muted">סכום ממוצע לחודש בכל סוג חנות.</p></div>
+      <div class="card"><h3>📍 החנויות שלי</h3>${h.stores.slice(0,7).map(x=>`<div class="it"><div class="ic">${shopKind(x.n)[1]}</div><div class="t"><b>${esc(x.n)}</b><span>${x.c===1?'קנייה אחת':x.c+' קניות'} · בממוצע ${fmt(x.a/x.c)}</span></div><div class="v">${fmt(x.a)}</div></div>`).join('')}</div>`;}
+    if(h.del.length)s+=`<div class="card"><h3>🛵 משלוחים חוזרים</h3>${h.del.slice(0,5).map(x=>`<div class="it"><div class="ic">🛵</div><div class="t"><b>${esc(x.n)}</b><span>${x.c===1?'הזמנה אחת':x.c+' הזמנות'} · אחרונה ${x.last.slice(8)}/${x.last.slice(5,7)}</span></div><div class="v">${fmt(x.a)}</div></div>`).join('')}</div>`;}
+  return s+mixHtml();}
+/* what the basket is made of: describes the receipts, not the person */
+const MIX=[['fresh','🥬','ירקות ופירות',['veg']],['prot','🥚','חלב, ביצים, בשר ודגים',['dairy','meat']],['base','🍞','לחם, מזווה וקפואים',['bread','pantry','frozen']],['treat','🍫','חטיפים ומתוקים',['snack']],['drink','🥤','שתייה',['drink']]];
+function basketMix(from){const L=D.tx.filter(t=>t.items&&t.items.length&&t.d>=(from||'2000-01-01')),it=L.flatMap(t=>t.items),food=MIX.map(m=>({k:m[0],ic:m[1],nm:m[2],a:it.filter(x=>m[3].includes(x.g)).reduce((a,x)=>a+(+x.a||0),0)})),tot=food.reduce((a,x)=>a+x.a,0);food.forEach(x=>x.p=tot?x.a/tot*100:0);
+  const sup=D.tx.filter(t=>isSuper(t)&&t.d>=(from||(L.length?L.map(t=>t.d).sort()[0]:today()))&&t.d<=today());return {rec:L.length,food,tot,cover:sup.length?Math.round(sup.filter(t=>t.items).length/sup.length*100):0};}
+function mixHtml(){const m=basketMix();if(m.rec<NEED)return `<div class="card"><h3>🥗 הרכב הסל <small>${m.rec} מתוך ${NEED} קבלות</small></h3><div class="pbar"><i style="width:${m.rec/NEED*100}%"></i></div><p class="small muted">אחרי ${NEED} קבלות מפורטות יופיע כאן כמה מהסל הוא ירקות, חלבון, חטיפים ושתייה, ואיך זה משתנה.</p></div>`;
+  const a=basketMix(ymd(new Date(Date.now()-60*864e5))),diff=x=>{const y=a.food.find(z=>z.k===x.k),d=Math.round(y.p-x.p);return a.rec>=3&&a.rec<m.rec&&Math.abs(d)>=3?`<div class="small muted" style="margin:-4px 6px 6px">בחודשיים האחרונים ${Math.round(y.p)}%</div>`:'';};
+  return `<div class="card"><h3>🥗 הרכב הסל <small>${m.rec} קבלות</small></h3>${m.food.map(x=>`<div class="gb hb"><span>${x.ic} ${x.nm}</span><div class="pbar"><i style="width:${x.p}%"></i></div><b>${Math.round(x.p)}%</b></div>${diff(x)}`).join('')}<p class="small muted">לפי כסף, מתוך האוכל והשתייה שבקבלות. ${m.cover}% מהקניות בסופר מאז הקבלה הראשונה מפורטות. זה מתאר את הסל, לא את כל מה שאוכלים.</p></div>`;}
+/* shopping list: what probably ran out, by the product's own rhythm, or by how long fresh food lasts */
+const KEEP={veg:7,bread:6,dairy:10,meat:9};
+function dueList(){const now=new Date(today()+'T12:00');return groc('2000-01-01').P.filter(p=>!/^מוצר שלא/.test(p.n)).map(p=>{const ds=[...new Set(p.buys.map(b=>b.d))],ago=Math.round((now-new Date(ds[ds.length-1]+'T12:00'))/864e5),every=ds.length>1?Math.max(2,Math.round((new Date(ds[ds.length-1])-new Date(ds[0]))/864e5/(ds.length-1))):0;
+  return {n:p.n,g:p.g,ago,every,times:ds.length,price:p.buys[p.buys.length-1].a,due:every?ago>=every*.85&&ago<Math.max(45,every*4):KEEP[p.g]?ago>=KEEP[p.g]&&ago<45:false};}).filter(x=>x.due).sort((a,b)=>b.times-a.times||GROUPS.findIndex(g=>g[0]===a.g)-GROUPS.findIndex(g=>g[0]===b.g));}
+function listHtml(){const L=D.shop||[],open=L.filter(x=>!x.x),S=dueList().filter(p=>!L.some(x=>x.n===p.n)),est=open.reduce((a,x)=>a+(x.p||0),0);
+  return `<div class="card"><h3>📝 רשימת קניות ${open.length?`<small>${open.length} פריטים${est?' · בערך '+fmt(est):''}</small>`:''}</h3><div class="row" style="gap:8px"><input class="in" id="sl-n" maxlength="60" placeholder="מה צריך לקנות?" style="margin:0"><button class="btn sm" id="sl-a" style="width:auto;flex:none">הוספה</button></div>
+   ${L.map((x,i)=>`<label class="slr ${x.x?'dn':''}"><input type="checkbox" data-sl="${i}" ${x.x?'checked':''}><span>${esc(x.n)}</span>${x.p?`<b>${fmt2(x.p)}</b>`:''}</label>`).join('')||'<p class="small muted">הרשימה ריקה.</p>'}
+   ${L.some(x=>x.x)?'<button class="btn sec" id="sl-c" style="margin-top:10px">ניקוי מה שסומן</button>':''}</div>
+   <div class="card"><h3>🔔 אולי נגמר</h3>${S.length?S.slice(0,12).map(p=>`<div class="it" data-sd="${esc(p.n)}" data-p="${p.price}"><div class="ic">${grp(p.g)[1]}</div><div class="t"><b>${esc(p.n)}</b><span>${p.ago===1?'נקנה אתמול':`נקנה לפני ${p.ago} ימים`}${p.every?` · בדרך כלל כל ${p.every} ימים`:''}</span></div><div class="v" style="color:var(--acc)">＋</div></div>`).join('')+'<p class="small muted">לחיצה מוסיפה לרשימה. עד שיש כמה קבלות, זו הערכה לפי כמה זמן מוצר טרי מחזיק.</p>':'<p class="small muted">אין הצעות כרגע. ככל שיש יותר קבלות, ההצעות מדויקות יותר.</p>'}</div>`;}
+function bindList(){const add=(n,p)=>{n=String(n||'').trim();if(!n)return;D.shop=D.shop||[];const e=D.shop.find(x=>x.n===n);if(e)e.x=0;else D.shop.push(p?{n,p:+p}:{n});save();render();};
+  const i=$('#sl-n');if(!i)return;$('#sl-a').onclick=()=>add(i.value);i.onkeydown=e=>{if(e.key==='Enter')add(i.value);};$$('[data-sd]').forEach(b=>b.onclick=()=>add(b.dataset.sd,b.dataset.p));$$('[data-sl]').forEach(b=>b.onchange=()=>{D.shop[+b.dataset.sl].x=b.checked?1:0;save();render();});const c=$('#sl-c');if(c)c.onclick=()=>{D.shop=D.shop.filter(x=>!x.x);save();render();};}
+function supHtml(){return `<div class="cfilt">${[['p','🧾 מוצרים'],['h','📈 הרגלים'],['l','📝 רשימת קניות']].map(([k,n])=>`<button data-gv="${k}" class="${GV===k?'on':''}">${n}</button>`).join('')}</div>${GV==='h'?habHtml():GV==='l'?listHtml():grocCard()}`;}
+function bindSup(){$$('[data-gv]').forEach(b=>b.onclick=()=>{GV=b.dataset.gv;render();});if(GV==='p')bindGroc();else if(GV==='l')bindList();}
+/* for other apps: every food purchase, also the ones without a receipt */
+function foodVisits(){const m={home:'groceries',out:'eating_out',del:'delivery'};return D.tx.filter(t=>t.d<=today()&&t.a>0).map(t=>[t,eatKind(t)]).filter(x=>x[1]).map(([t,k])=>({date:t.d,place:storeName(t.st||t.n),kind:m[k],...(k==='home'?{storeType:shopKind(t.n)[0]}:{}),paid:t.a,detailed:!!(t.items&&t.items.length)})).sort((a,b)=>a.date.localeCompare(b.date));}
+
 /* voice */
 function parseSpoken(txt){const s=String(txt||'').replace(/,/g,'');const WORDS={'אחד':1,'שניים':2,'שתיים':2,'שלוש':3,'ארבע':4,'חמש':5,'שש':6,'שבע':7,'שמונה':8,'תשע':9,'עשר':10,'עשרים':20,'שלושים':30,'ארבעים':40,'חמישים':50,'שישים':60,'שבעים':70,'שמונים':80,'תשעים':90,'מאה':100,'מאתיים':200,'אלף':1000};
   let a=null;const m=s.match(/\d+(?:\.\d+)?/);if(m)a=+m[0];else{let v=0;s.split(/\s+/).forEach(w=>{w=w.replace(/^ו/,'');if(WORDS[w])v+=WORDS[w];});if(v)a=v;}
