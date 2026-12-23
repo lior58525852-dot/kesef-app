@@ -179,7 +179,7 @@ const today=()=>ymd(new Date());const curM=()=>today().slice(0,7);
 const dim=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const dd=d=>{const x=new Date(d+'T12:00:00');return x.getDate()+'/'+(x.getMonth()+1);};
 const MN=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
-const VERSION='2.9';
+const VERSION='2.10';
 const API='https://kzqqmcmflkbeiuytcuql.supabase.co/functions/v1/app'; // shared inbox: payments wait here until this device pulls them
 const DEF_CATS=[
  {id:'sup',ic:'🛒',n:'סופר',b:1200,bld:'market'},{id:'rest',ic:'🍽️',n:'אוכל בחוץ',b:600,habit:1,bld:'cafe'},{id:'del',ic:'🛵',n:'משלוחים',b:200,habit:1,bld:'kiosk'},
@@ -247,13 +247,13 @@ function render0(){const m=$('#main');
     let h=monTop('הוצאות')+`<div class="total"><div class="l">${isC?'ירד עד היום':'סה״כ הוצאות בחודש'}</div><div class="v">${fmt2(tot)}</div><div class="s">${T.length} הוצאות${isC&&T.length?` · היום ${fmt(sum(T.filter(t=>t.d===td)))}`:''}${fut?` · <b style="color:var(--warn)">צפוי לרדת עוד ${fmt(fut)}</b>`:''}</div>${syncPill()}</div>`;
     {const TT=isC?A0.filter(t=>t.d<=td):A0;const by={};TT.forEach(t=>{const k=cardOf(t)||'none';by[k]=(by[k]||0)+t.a;});const ks=cards().filter(c=>by[c.id]).map(c=>[c.id,c.ic+' '+c.n,by[c.id]]);if(by.none)ks.push(['none','❔ לא משויך',by.none]);
       if(ks.length>1||CARDF)h+=`<div class="cfilt"><button data-cf="" class="${CARDF?'':'on'}">הכול</button>${ks.map(([k,n,a])=>`<button data-cf="${k}" class="${CARDF===k?'on':''}">${esc(n)} · ${fmt(a)}</button>`).join('')}</div>`;}
-    if(isC)h+=askHtml();
+    if(isC)h+=mailAskHtml()+askHtml();
     if(G.length)h+=`<button class="dupb" id="dupb">⚠️ ${G.length===1?'יש הוצאה שנראית כפולה':G.length+' הוצאות נראות כפולות'} · לבדיקה</button>`;
     if(F.length||RX.length)h+=`<div class="day"><span>⏳ צפוי לרדת החודש</span><span>${fmt2(fut)}</span></div><div class="list fut">${F.map(t=>txRow(t)).join('')}${RX.map(x=>`<div class="it" data-rx="${x.r.id}"><div class="ic">${cat(x.r.c).ic}</div><div class="t"><b>${esc(x.r.n)}</b><span>🔁 ${dayName(x.d)} · ${esc(cat(x.r.c).n)}</span></div><div class="v">${fmt2(x.r.a)}</div></div>`).join('')}</div>`;
     if(!T.length&&!F.length)h+=`<div class="empty"><div class="e">🧾</div><b>עוד אין הוצאות ${isC?'החודש':'בחודש הזה'}</b>לוחצים על ＋ למטה: צילום קבלה, הקלטה או הקלדה${isC&&!anyConn()&&!ANDROID?'<button class="btn sec" style="margin-top:16px" onclick="apSheet()">📲 שתשלומי Apple Pay יירשמו לבד</button>':''}</div>`;
     else if(T.length){let last='',grp=[];const flush=()=>{if(!grp.length)return;h+=`<div class="day"><span>${dayName(last)}</span><span>${fmt2(sum(grp))}</span></div><div class="list">${grp.map(txRow).join('')}</div>`;grp=[];};
       T.forEach(t=>{if(t.d!==last){flush();last=t.d;}grp.push(t);});flush();}
-    m.innerHTML=h;bindMon();const sp=$('#syncp');if(sp)sp.onclick=syncNow;bindAsk();const db=$('#dupb');if(db)db.onclick=dupSheet;$$('[data-cf]').forEach(b=>b.onclick=()=>{CARDF=b.dataset.cf;render();});$$('[data-rx]').forEach(r=>r.onclick=recSheet);$$('[data-tx]').forEach(r=>r.onclick=()=>txForm(D.tx.find(t=>t.id===r.dataset.tx)));}
+    m.innerHTML=h;bindMon();const sp=$('#syncp');if(sp)sp.onclick=syncNow;bindMailAsk();bindAsk();const db=$('#dupb');if(db)db.onclick=dupSheet;$$('[data-cf]').forEach(b=>b.onclick=()=>{CARDF=b.dataset.cf;render();});$$('[data-rx]').forEach(r=>r.onclick=recSheet);$$('[data-tx]').forEach(r=>r.onclick=()=>txForm(D.tx.find(t=>t.id===r.dataset.tx)));}
   if(PAGE==='inc'){const I=incM(vm()).sort((a,b)=>b.d.localeCompare(a.d));const tot=sum(I);
     let h=monTop('הכנסות')+workCard()+`<div class="total inc"><div class="l">סה״כ הכנסות החודש</div><div class="v">${fmt2(tot)}</div><div class="s">${I.length} הכנסות</div></div>`;
     h+=I.length?`<div class="day"><span>כל ההכנסות</span></div><div class="list">${I.map(x=>`<div class="it" data-inc="${x.id}"><div class="ic">${x.ic||'💰'}</div><div class="t"><b>${esc(x.n||'הכנסה')}</b><span>${dayName(x.d)}${x.att?' · 📎 תלוש מצורף':''}</span></div><div class="v inc">+${fmt2(x.a)}</div></div>`).join('')}</div>`
@@ -280,7 +280,7 @@ function cardOf(t){if(t.card)return t.card;if(t.src==='applepay')return D.apCard
 function cardFromText(txt){const s=String(txt||'');for(const c of cards()){if(c.kw){try{if(new RegExp(c.kw,'i').test(s))return c.id;}catch(e){}}if(c.l4&&s.includes(c.l4))return c.id;}return '';}
 function cardChips(sel,id){return `<div class="cchips" id="${id}">${cards().map(c=>`<button class="cchip ${c.id===sel?'on':''}" data-card="${c.id}">${c.ic} ${esc(c.n)}</button>`).join('')}</div>`;}
 let CARDF='';
-function txRow(t){const c=cat(t.c);return `<div class="it${t.ok?' ok':''}" data-tx="${t.id}"><div class="ic">${c.ic}${t.items?'<span class="ph">🧾</span>':t.ph?'<span class="ph">📷</span>':''}</div><div class="t"><b>${esc(t.n||c.n)}</b><span>${cardOf(t)&&cardById(cardOf(t))?cardById(cardOf(t)).ic+' ':''}${esc(c.n)}${t.src==='sms'?' · 💬 SMS':t.src==='applepay'?' · Apple Pay':t.src==='voice'?' · 🎙️':t.src==='claude'?' · 🤖 Claude':t.src==='recurring'?' · 🔁 קבועה':t.src==='card'?' · 💳 מהפירוט':''}${t.ok?' · ✓ אומת':''}${t.q&&!t.cs?' · ❓':''}</span></div><div class="v">${fmt2(t.a)}</div></div>`;}
+function txRow(t){const c=cat(t.c);return `<div class="it${t.ok?' ok':''}" data-tx="${t.id}"><div class="ic">${c.ic}${t.items?'<span class="ph">🧾</span>':t.ph?'<span class="ph">📷</span>':''}</div><div class="t"><b>${esc(t.n||c.n)}</b><span>${cardOf(t)&&cardById(cardOf(t))?cardById(cardOf(t)).ic+' ':''}${esc(c.n)}${t.src==='sms'?' · 💬 SMS':t.src==='applepay'?' · Apple Pay':t.src==='voice'?' · 🎙️':t.src==='claude'?' · 🤖 Claude':t.src==='recurring'?' · 🔁 קבועה':t.src==='card'?' · 💳 מהפירוט':t.src==='mail'?' · 📧 מייל':''}${t.ml&&t.src!=='mail'&&!t.ok?' · 📧 אומת':''}${t.ok?' · ✓ אומת':''}${t.q&&!t.cs?' · ❓':''}</span></div><div class="v">${fmt2(t.a)}</div></div>`;}
 
 /* ========== ADD: menu + 4 ways ========== */
 function addMenu(){sheet(`<h2>הוספת הוצאה</h2><p class="sub">איך נוח לך?</p><div class="opts">
@@ -311,7 +311,7 @@ function txForm(t,pre){RC_TO='';const e=!!(t&&D.tx.some(x=>x.id===t.id));t=t||{i
    s.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{selC=b.dataset.c;s.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b));});
    s.querySelectorAll('#f-card [data-card]').forEach(b=>b.onclick=()=>{const on=!b.classList.contains('on');s.querySelectorAll('#f-card [data-card]').forEach(x=>x.classList.remove('on'));if(on)b.classList.add('on');});
    $('#f-s').onclick=async()=>{const btn=$('#f-s');if(btn.disabled)return;const a=+$('#f-a').value;if(!(a>0)||a>1e6){$('#f-a').focus();toast(a>1e6?'הסכום גדול מדי':'כמה זה עלה?');return;}const dv=$('#f-d').value;if(dv&&dv>ymd(new Date(Date.now()+400*864e5))){toast('התאריך רחוק מדי');return;}btn.disabled=true;const n=$('#f-n').value.trim();if(!selC)selC=guessCat(n)||'other';if(!D.cats.some(c=>c.id===selC))selC=D.cats[0].id;
-     const o={id:t.id,d:$('#f-d').value||today(),a:Math.round(a*100)/100,c:selC,n,src:t.src||'manual',t:t.t||Date.now()};if(t.pair)o.pair=1;let taught=0;if(e){if(t.m)o.m=t.m;else if(isAuto(t)&&t.n&&t.n!==n)o.m=t.n;if(t.cs)o.cs=1;if(t.c!==selC||t.q){taught=teach(o,selC);}}{const cb=s.querySelector('#f-card .on');if(cb){o.card=cb.dataset.card;if(!e)D.lastCard=o.card;}}if(t.ok)o.ok=t.ok;['items','rt','st'].forEach(k=>{if(t[k])o[k]=t[k];});if(t.ph||t._img)o.ph=1;if(t._r&&t._att&&$('#f-att')&&$('#f-att').checked){const x=D.tx.find(z=>z.id===t._att.id);if(x){setItems(x,{...t._r,img:t._img});if(!t._r.items.length)delete x.items;save();closeSheet();VM=null;go('exp',true);toast(`🧾 הקבלה צורפה ל${x.n}`);return;}}
+     const o={id:t.id,d:$('#f-d').value||today(),a:Math.round(a*100)/100,c:selC,n,src:t.src||'manual',t:t.t||Date.now()};if(t.pair)o.pair=1;let taught=0;if(e){if(t.m)o.m=t.m;else if(isAuto(t)&&t.n&&t.n!==n)o.m=t.n;if(t.cs)o.cs=1;if(t.c!==selC||t.q){taught=teach(o,selC);}}{const cb=s.querySelector('#f-card .on');if(cb){o.card=cb.dataset.card;if(!e)D.lastCard=o.card;}}if(t.ok)o.ok=t.ok;['items','rt','st','ml','ps'].forEach(k=>{if(t[k])o[k]=t[k];});if(!e&&t.m)o.m=t.m;if(t.ph||t._img)o.ph=1;if(t._r&&t._att&&$('#f-att')&&$('#f-att').checked){const x=D.tx.find(z=>z.id===t._att.id);if(x){setItems(x,{...t._r,img:t._img});if(!t._r.items.length)delete x.items;save();closeSheet();VM=null;go('exp',true);toast(`🧾 הקבלה צורפה ל${x.n}`);return;}}
      if(t._img)await IDB.put(t.id,t._img);if(t._r&&t._r.items.length)setItems(o,{...t._r,img:null});
      if(e)D.tx[D.tx.findIndex(x=>x.id===t.id)]=o;else{if(D.tx.some(x=>x.d===o.d&&x.a===o.a&&x.n===o.n&&x.c===o.c&&Date.now()-(x.t||0)<5000)){closeSheet();return;}D.tx.push(o);}markActive();save();closeSheet();VM=o.d.slice(0,7)===curM()?null:o.d.slice(0,7);go('exp',true);toast(taught?`✅ נשמר, ותוקנו עוד ${taught} חיובים של אותו עסק`:e?'✅ נשמר':`✅ נוספה הוצאה של ${fmt2(o.a)}`);};
    const fi=$('#f-items');if(fi)fi.onclick=()=>itemsSheet(D.tx.find(z=>z.id===t.id));const x=$('#f-x');if(x)x.onclick=()=>{const cur=D.tx.find(z=>z.id===t.id);closeSheet();if(cur)delTx(cur);render();};});}
@@ -355,6 +355,7 @@ const RX_DISC=/ה[נג][חתוה]ה|הנחתה|הגוה/;
 function itemsParse(text){const L=String(text||'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').split(/\n/).map(x=>x.replace(/\s+/g,' ').replace(/(\d) ?, ?(\d{2})(?!\d)/g,'$1.$2').replace(/(\d\.\d0)1(?= |$)/g,'$1').trim()).filter(Boolean);
   const out=[];let pend=null,started=false,wait=false,prev='';const heN=t=>(t.match(/[א-ת]/g)||[]).length;const P=/\d{1,4}\.\d{2}(?!\d)/g;
   for(const l of L){if(out.length>2&&/פריטים|לתשלום|סה["״']?כ|מע["״'* ]{0,2}[מהח](?![א-ת])|מע["״]|אשראי|מז[ו]?מ|עודף|\d\d[. ]?00 ?%|UID|RRN|TVR|AID|ATC/.test(l)&&!/\d{11,}/.test(l)&&!RX_DISC.test(l))break;
+    if(!/\d{11,}/.test(l)&&/(^|[^א-ת])([סש]ה ?["״'׳“”]{1,2} ?י?כ|סך ?הכל|לתשלום|מזומן|עודף|אשראי|מע["״'׳]{1,2}[מ])(?![א-ת])/.test(l))continue; // short receipts: totals are not products
     const bm=l.match(/(?<!\d)(?!000)\d{11,14}(?!\d)/);let bc=bm?bm[0]:'',rest=bc?l.replace(bc,' '):l;if(!bc){const m=l.match(/(\d{6,8})(וו|וI|Iו)(\d{3,5})(?!\d)/);if(m&&(m[1]+m[3]).length===11){bc=m[3]+'11'+m[1];rest=l.replace(m[0],' ');}}if(!bc){const m=l.match(/(\d{4,9}) (\d{4,9})/);if(m){const v=[m[1]+m[2],m[2]+m[1]].filter(x=>x.length>=11&&x.length<=14);bc=heN(l)>2||/\d\.\d{2}/.test(l)?v.find(eanOk)||v[0]||'':'';if(bc)rest=l.replace(m[0],' ');}}
     const nums=(rest.match(P)||[]).map(Number);const minus=/\d\.\d{2} ?[-–]/.test(rest)||/(^| )[-–] ?\d+\.\d{2}/.test(rest);const heb=/[א-ת]{2}/.test(rest);
     const wq=!bc&&nums.length>1&&(rest.match(/(?<![\d.])\d{1,2}\.\d{3}(?!\d)/g)||[]).some(q=>+q&&Math.abs(+q*nums[0]-nums[nums.length-1])<.02);const kg=wq||/ק["״'*] ?[גוז3]|(^| )ק ?ג( |$)|קיל|ק'ל|["״]ג|ק["״]1/.test(rest)&&/\d\.\d/.test(rest);
@@ -651,7 +652,7 @@ const SURE=.55;
 function guessCat(m){const g=classify(m);return g.p>=.4?g.c:'';}
 /* category fields for a charge that arrives by itself */
 function autoCat(m){const g=classify(m),c=g.p>=.4&&g.c?g.c:'other';return {c,...(m?{m}:{}),...(c==='other'||g.p<SURE?{q:1}:{})};}
-const isAuto=t=>t.src==='applepay'||t.src==='sms'||t.src==='card'||t.src==='claude';
+const isAuto=t=>t.src==='mail'||t.src==='applepay'||t.src==='sms'||t.src==='card'||t.src==='claude';
 /* a correction is remembered, and fixes unsorted charges of the same business */
 function teach(t,c){const key=mClean(bizOf(t));t.c=c;t.cs=1;delete t.q;if(!key||c==='other'){return 0;}D.lrn=D.lrn||{};D.lrn[key]={c,t:Date.now()};const ks=Object.keys(D.lrn);if(ks.length>800)ks.sort((a,b)=>D.lrn[a].t-D.lrn[b].t).slice(0,100).forEach(k=>delete D.lrn[k]);D.lrnT=Date.now();let n=0;D.tx.forEach(x=>{if(x!==t&&x.id!==t.id&&!x.cs&&(x.q||x.c==='other')&&mClean(bizOf(x))===key){x.c=c;delete x.q;n++;}});return n;}
 /* once per version: sort what is still under "other" */
@@ -660,6 +661,38 @@ function askQueue(){return D.tx.filter(t=>t.q&&!t.cs&&t.d<=today()&&t.d>=ymd(new
 function askHtml(){const Q=askQueue();if(!Q.length)return '';const t=Q[0],g=classify(bizOf(t));const ids=[...new Set([t.c!=='other'?t.c:'',g.c,...g.alts,...catsByUse().map(c=>c.id)])].filter(id=>id&&id!=='other'&&D.cats.some(c=>c.id===id)).slice(0,4);
   return `<div class="card ask"><h3>❓ לאן זה שייך? ${Q.length>1?`<small>${Q.length} לא ברורים</small>`:''}</h3><div class="askn"><b>${esc(t.n)}</b><span>${fmt2(t.a)} · ${dayName(t.d)}</span></div><div class="chips">${ids.map(id=>`<button class="chip" data-aq="${id}">${cat(id).ic} ${esc(cat(id).n)}</button>`).join('')}<button class="chip" data-aq="">עוד…</button><button class="chip" data-aq="other">🎁 להשאיר באחר</button></div><p class="small muted">לחיצה אחת, ובפעם הבאה זה יסתדר לבד.</p></div>`;}
 function bindAsk(){$$('[data-aq]').forEach(b=>b.onclick=()=>{const t=askQueue()[0];if(!t)return;const id=b.dataset.aq;if(!id){txForm(t);return;}const n=teach(t,id);save();render();toast(id==='other'?'✅ נשאר באחר':`✅ ${t.n} ← ${cat(id).n}${n?` · תוקנו עוד ${n}`:''}`);});}
+/* ========== GMAIL: payment confirmations ({a,cur,m,l4}) → verify what is recorded, add what is missing, ask when unsure ========== */
+const isMail=it=>String(it&&it.raw||'').startsWith('MAIL|');
+const CURS={USD:'$',EUR:'€',GBP:'£'};
+const mailMoney=q=>CURS[q.cur]?CURS[q.cur]+q.a:fmt2(q.a);
+const sameBiz=(a,b)=>{const x=mTok(a),y=mTok(b);return x.some(p=>y.some(q=>tokEq(p,q)));};
+function mailFind(q,t){const D0=+new Date(q.d+'T12:00'),off=z=>Math.abs(+new Date(z.d+'T12:00')-D0)/864e5,kind=classify(q.m).c,like=z=>sameBiz(q.m,z.n)||sameBiz(q.m,z.m||'')||(kind&&kind===z.c);
+  const near=D.tx.filter(z=>!z.ml&&off(z)<=4);
+  if(CURS[q.cur])return near.filter(z=>sameBiz(q.m,z.n)&&z.a>q.a*2&&z.a<q.a*6).sort((a,b)=>off(a)-off(b))[0]||null;
+  const same=near.filter(z=>Math.abs(z.a-q.a)<.01),hit=same.filter(z=>z.d===q.d&&like(z)).sort((a,b)=>Math.abs((a.t||0)-t)-Math.abs((b.t||0)-t))[0];if(hit)return hit;
+  /* another day counts only for a one-off: a gym visit yesterday is not today's visit */
+  const often=D.tx.filter(z=>Math.abs(z.a-q.a)<.01&&sameBiz(q.m,z.n)&&Math.abs(+new Date(z.d+'T12:00')-D0)<45*864e5).length>=2;if(often)return null;
+  return same.filter(z=>sameBiz(q.m,z.n)||sameBiz(q.m,z.m||'')).sort((a,b)=>off(a)-off(b))[0]||null;}
+function mailAdd(q){const o={id:uid(),d:q.d,a:q.a,...autoCat(q.m),n:q.m||'חיוב מהמייל',src:'mail',t:q.t,ml:1};if(q.card)o.card=q.card;D.tx.push(o);return o;}
+function mailIn(it){let x;try{x=JSON.parse(String(it.raw).slice(5));}catch(e){return 0;}const a=+x.a;if(!(a>0))return 0;const t=it.t||Date.now(),q={id:String(it.id),a,cur:x.cur||'ILS',m:String(x.m||'').slice(0,50),l4:/^\d{4}$/.test(x.l4||'')?x.l4:'',t,d:ymd(new Date(t))};conn('mail').t=Date.now();
+  q.card=q.l4?(cards().find(c=>c.l4===q.l4)||{}).id||'':'';const z=mailFind(q,t);
+  if(z){z.ml=1;if(q.card&&!z.card)z.card=q.card;if(!z.m&&q.m&&!sameBiz(q.m,z.n))z.m=q.m;return 0;}
+  const rule=(D.mrule||{})[mClean(q.m)];if(rule==='n')return 0;
+  if(q.cur==='ILS'&&(q.card||(rule==='y'&&!q.l4))){mailAdd(q);return 1;}
+  D.mq=(D.mq||[]).filter(y=>y.id!==q.id).concat(q).slice(-30);return 0;}
+const mailQueue=()=>(D.mq||[]).filter(q=>q.d>=ymd(new Date(Date.now()-60*864e5))).sort((a,b)=>b.t-a.t);
+function mailAskHtml(){const Q=mailQueue();if(!Q.length)return '';const q=Q[0],tw=D.tx.find(z=>z.d===q.d&&Math.abs(z.a-q.a)<.01);
+  return `<div class="card ask"><h3>📧 חיוב שנמצא במייל ${Q.length>1?`<small>${Q.length} ממתינים</small>`:''}</h3><div class="askn"><b>${esc(q.m||'ללא שם')}</b><span>${mailMoney(q)} · ${dayName(q.d)}</span></div>${q.l4&&!q.card?`<p class="small muted" style="margin:0 0 8px">שולם בכרטיס שמסתיים ב-${q.l4}, שלא רשום אצלך. אולי מישהו אחר שילם.</p>`:''}${tw?`<p class="small muted" style="margin:0 0 8px">באותו יום כבר רשום אותו סכום: ${esc(tw.n)}.</p>`:''}
+  <div class="chips"><button class="chip" data-mq="add">✅ להוסיף</button><button class="chip" data-mq="skip">כבר רשום / לא שלי</button><button class="chip" data-mq="never">🚫 אף פעם לא מ${esc(q.m||'העסק הזה')}</button></div></div>`;}
+function bindMailAsk(){$$('[data-mq]').forEach(b=>b.onclick=()=>{const q=mailQueue()[0];if(!q)return;const act=b.dataset.mq,key=mClean(q.m);D.mq=D.mq.filter(y=>y.id!==q.id);D.mrule=D.mrule||{};
+  if(act==='add'){if(CURS[q.cur]||q.cur==='?'){save();txForm({id:uid(),d:q.d,a:'',c:classify(q.m).c||'',n:q.m,src:'mail',m:q.m,ml:1,_st:`📧 במייל כתוב ${mailMoney(q)}. כמה ירד בשקלים?`});return;}if(key&&!q.l4)D.mrule[key]='y';mailAdd(q);save();render();toast(`✅ ${q.m} נוסף${key&&!q.l4?'. בפעם הבאה זה ייכנס לבד':''}`);return;}
+  if(act==='never'&&key)D.mrule[key]='n';save();render();toast(act==='never'?`לא נשאל יותר על ${q.m}`:'✅ ירד מהרשימה');});}
+function mailSheet(){const c=conn('mail'),L=D.tx.filter(t=>t.src==='mail').sort((a,b)=>b.t-a.t),ok=D.tx.filter(t=>t.ml&&t.src!=='mail').length,R=Object.entries(D.mrule||{});
+  sheet(`<h2>📧 חיובים מ-Gmail</h2><p class="sub">אישורי תשלום שמגיעים למייל נכנסים לבד. כך נתפסים גם תשלומים בלי Apple Pay ובלי SMS, למשל מכון כושר.</p><div class="cst ${c.t?'ok':''}">${c.t?`✅ <b>עובד.</b> המייל האחרון הגיע ${ago(c.t)}.`:'⏳ <b>עוד לא הגיע אף מייל.</b>'}</div>
+  <div class="kpi" style="margin-top:12px"><div><b>${L.length}</b><span>נוספו מהמייל</span></div><div><b>${ok}</b><span>אומתו מול המייל</span></div><div><b>${mailQueue().length}</b><span>ממתינים לתשובה</span></div></div>
+  ${L.length?`<h3 style="margin:18px 0 4px">נוספו לאחרונה</h3><div class="list">${L.slice(0,8).map(txRow).join('')}</div>`:''}${R.length?`<h3 style="margin:18px 0 4px">מה שנלמד</h3>${R.map(([k,v])=>`<div class="it" data-mr="${esc(k)}"><div class="t"><b>${esc(k)}</b><span>${v==='y'?'נכנס לבד':'לא נכנס'}</span></div><div class="v muted">✕</div></div>`).join('')}<p class="small muted">לחיצה מוחקת את הכלל.</p>`:''}
+  <p class="small muted">הסקריפט רץ בחשבון Google שלך, בהרשאת קריאה בלבד. משם יוצאים רק סכום, שם העסק, תאריך ו-4 ספרות של הכרטיס. תוכן המייל לא נשמר ולא נשלח.</p>`,s=>{s.querySelectorAll('[data-mr]').forEach(r=>r.onclick=()=>{delete D.mrule[r.dataset.mr];save();mailSheet();});s.querySelectorAll('[data-tx]').forEach(r=>r.onclick=()=>txForm(D.tx.find(t=>t.id===r.dataset.tx)));});}
+
 
 /* ========== INSIGHTS ========== */
 function monthStats(m=curM()){const I=idx(),k=m+'|'+today();if(I.ms.has(k))return I.ms.get(k);const r=monthStats0(m);I.ms.set(k,r);return r;}
@@ -842,7 +875,7 @@ let PULLING=null;
 function inboxPull(){return PULLING||(PULLING=inboxPull0().finally(()=>{PULLING=null;}));}
 async function inboxPull0(){if(!D||!anyConn())return;try{const r=await fetch(inboxUrl(),{cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error);if(!D)return;
     D.sync=Date.now();if(!D.gas)D.syncErr='';D.seen=D.seen||[];let n=0;const done=[];
-    (j.items||[]).forEach(it=>{done.push(it.id);const k='s'+it.id;if(D.seen.includes(k))return;D.seen.push(k);const t=it.t||Date.now(),d=ymd(new Date(t));
+    (j.items||[]).forEach(it=>{done.push(it.id);const k='s'+it.id;if(D.seen.includes(k))return;D.seen.push(k);if(isMail(it)){n+=mailIn(it);return;}const t=it.t||Date.now(),d=ymd(new Date(t));
       if(it.raw){conn('sms').t=t;const p=parseSms(it.raw);if(!p&&!/\d/.test(it.raw)){D.smsBad=t;return;}if(p)D.smsBad=0;if(!p){D.smsMiss=[{t,raw:it.raw}].concat(D.smsMiss||[]).slice(0,5);return;}if(p.skip||autoDup(p.a,t,'sms',p.d||d,p.m||'עסקה בכרטיס'))return;
         const o={id:uid(),d:p.d||d,a:p.a,...autoCat(p.m),n:(p.m||'עסקה בכרטיס')+(p.usd?' ($)':''),src:'sms',t};const cd=cardFromText(it.raw);if(cd)o.card=cd;D.tx.push(o);n++;return;}
       const x=amt(it.a);if(!(x.a>0))return;const m=String(it.m||''),cl=it.s==='claude';conn(cl?'claude':'ap').t=t;
@@ -1033,7 +1066,7 @@ function parseSms(text){const t=String(text||'').replace(/\s+/g,' ').trim();if(!
   return a&&a>0?{a,m,d,usd}:null;}
 /* the same payment reported by both Apple Pay and SMS is one: each report pairs with one from the other channel (same amount, same day) */
 function autoDup(a,t,src,d,n){if(D.tx.some(x=>x.src===src&&Math.abs(x.a-a)<0.01&&Math.abs((x.t||0)-t)<5*60e3&&normN(x.n)===normN(n)))return true; // the phone reported it twice
-  const x=D.tx.find(x=>(x.src==='applepay'||x.src==='sms')&&x.src!==src&&!x.pair&&Math.abs(x.a-a)<0.01&&(Math.abs((x.t||0)-t)<20*60e3||(d&&x.d===d)));if(x)x.pair=1;return !!x;}
+  const x=D.tx.find(x=>(x.src==='applepay'||x.src==='sms'||x.src==='mail')&&x.src!==src&&(x.ps?!x.ps.split(',').includes(src):!x.pair)&&Math.abs(x.a-a)<0.01&&(Math.abs((x.t||0)-t)<20*60e3||(d&&x.d===d)));if(x){x.ps=(x.ps||x.src)+','+src;x.pair=1;}return !!x;}
 /* ========== PERSONAL APPS SCRIPT FEED (calendar keywords + Apple Pay inbox) ========== */
 function gasLines(txt){const out=[];String(txt||'').split(/\n/).forEach(l=>{const p=l.split('|');if(p.length<2||!/^\d{4}-\d{2}-\d{2}/.test(p[0]))return;const all=/yes/i.test(p[3]||'');
   const sd=p[0].slice(0,10),ed=p[1].slice(0,10);if(all&&ed>sd){let d=new Date(sd+'T12:00:00');const end=new Date(ed+'T12:00:00');end.setDate(end.getDate()-1);while(d<=end){out.push({d:ymd(d),tm:'',te:'',t:p[2]||''});d.setDate(d.getDate()+1);}return;}
@@ -1041,11 +1074,11 @@ function gasLines(txt){const out=[];String(txt||'').split(/\n/).forEach(l=>{cons
 async function gasPull(force){const g=D.gas;if(!g)return;if(!force&&Date.now()-(D.cal.t||0)<20*60e3)return;
   try{const r=await fetch(g+(g.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});const j=await r.json();if(!j||j.error)throw new Error(j&&j.error||'feed');
     D.sync=Date.now();D.syncErr='';let ch=false;if(typeof j.lines==='string'){if(j.lines!==D.cal.raw){D.cal.ev=gasLines(j.lines);D.cal.raw=j.lines;ch=true;}D.cal.t=Date.now();D.cal.err='';}
-    let n=0;D.seen=D.seen||[];let skip=0;(j.inbox||[]).forEach(it=>{if(!it||!it.id||D.seen.includes('g'+it.id))return;D.seen.push('g'+it.id);
+    let n=0,ch2=false;D.seen=D.seen||[];let skip=0;(j.inbox||[]).forEach(it=>{if(!it||!it.id||D.seen.includes('g'+it.id))return;D.seen.push('g'+it.id);if(isMail(it)){n+=mailIn(it);ch2=true;return;}
       if(it.raw){const p=parseSms(it.raw);if(!p||p.skip){skip++;return;}const tt=it.t||Date.now();if(autoDup(p.a,tt,'sms',p.d||ymd(new Date(tt)),p.m||'עסקה בכרטיס'))return;{const o={id:uid(),d:p.d||ymd(new Date(tt)),a:p.a,...autoCat(p.m),n:(p.m||'עסקה בכרטיס')+(p.usd?' ($)':''),src:'sms',t:tt};const cd=cardFromText(it.raw);if(cd)o.card=cd;D.tx.push(o);}n++;return;}
       const x=amt(it.a);if(!(x.a>0))return;if(autoDup(x.a,it.t||0,'applepay',ymd(new Date(it.t||Date.now())),it.m||'Apple Pay'))return;
       D.tx.push({id:uid(),d:ymd(new Date(it.t||Date.now())),a:x.a,...autoCat(it.m),n:it.m||'Apple Pay',src:'applepay',t:it.t||Date.now()});n++;});
-    D.seen=D.seen.slice(-600);save();if(n)toast(`📲 נוספו ${n} תשלומים אוטומטית`);if(n||(ch&&(PAGE==='inc'||PAGE==='ins')))render();}catch(e){if(LEAVING||!D)return;D.cal.err=String(e.message||e);D.syncErr='אין חיבור';save();}}
+    D.seen=D.seen.slice(-600);save();if(n)toast(`📲 נוספו ${n} תשלומים אוטומטית`);if((n||ch2)&&!$('#sheet').classList.contains('on')||(ch&&(PAGE==='inc'||PAGE==='ins')))render();}catch(e){if(LEAVING||!D)return;D.cal.err=String(e.message||e);D.syncErr='אין חיבור';save();}}
 
 /* ========== IMPORT FROM THE PREVIOUS APP (same site) ========== */
 function oldExport(){try{const j=JSON.parse(localStorage.getItem('kesef-export-v1')||'null');return j&&Array.isArray(j.tx)?j:null;}catch(e){return null;}}
@@ -1102,6 +1135,7 @@ function setHtml(){return `<div class="ptop"><div class="t">הגדרות</div></
  <div class="card"><div class="li" onclick="profileSheet()"><div class="ic" style="font-size:26px">${esc(D.profile.emoji)}</div><div class="t"><b>${esc(D.profile.name)}</b><span>עריכת פרופיל</span></div><div class="v muted">›</div></div></div>
  <div class="card"><h3>הוספה אוטומטית</h3>
   <div class="li" data-cn="ap"><div class="ic">📲</div><div class="t"><b>Apple Pay</b><span>${D.gas?'✅ מחובר':connSt('ap')||'כל תשלום בטלפון נרשם לבד'}</span></div><div class="v muted">›</div></div>
+  ${D.gas||(D.conn||{}).mail?`<div class="li" data-cn="mail"><div class="ic">📧</div><div class="t"><b>Gmail</b><span>${connSt('mail')||'אישורי תשלום מהמייל נרשמים לבד'}</span></div><div class="v muted">›</div></div>`:''}
   <div class="li" data-cn="sms"><div class="ic">💬</div><div class="t"><b>SMS מחברת האשראי</b><span>${connSt('sms')||'גם תשלום בכרטיס הפיזי נרשם לבד'}</span></div><div class="v muted">›</div></div>
   <div class="li" data-cn="claude"><div class="ic">🤖</div><div class="t"><b>הוספה דרך Claude</b><span>${connSt('claude')||'אומרים לו "הוצאתי 40 על קפה"'}</span></div><div class="v muted">›</div></div>
   <div class="li" data-cn="cal"><div class="ic">📅</div><div class="t"><b>יומן ותעריפי עבודה</b><span>${D.gas||D.cal.url?'מחובר · '+(D.cal.rules||[]).length+' חוקים':'שכר שמצטבר לפי היומן'}</span></div><div class="v muted">›</div></div></div>
@@ -1124,7 +1158,7 @@ async function wipeAll(){if(!confirm('למחוק את כל ההוצאות, הה�
   try{Object.keys(localStorage).filter(k=>/^mc-|^kesef-export/.test(k)).forEach(k=>localStorage.removeItem(k));}catch(e){}
   try{await new Promise(r=>{const q=indexedDB.deleteDatabase('mc-photos');q.onsuccess=q.onerror=q.onblocked=()=>r();});}catch(e){}
   D=null;location.replace('./');}
-function bindSet(){const sf=$('#st-f');if(sf)sf.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){if(f.size>15e6){toast('הקובץ גדול מדי');return;}stmtImport(f);}};$$('[data-cn]').forEach(r=>r.onclick=()=>({cards:cardsSheet,sms:smsSheet,rec:recSheet,stmt:()=>$('#st-f').click(),trash:trashSheet,autob:backupsSheet,ap:apSheet,claude:claudeSheet,cal:calSheet,csv:csvExport,week:weekShare,bak:bakSheet,old:async()=>{const x=oldExport();const r=importOld(x);const n=await seedPull();toast(`📥 נוספו ${r.nt} הוצאות ו-${r.ni+n} הכנסות`);render();}})[r.dataset.cn]());}
+function bindSet(){const sf=$('#st-f');if(sf)sf.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){if(f.size>15e6){toast('הקובץ גדול מדי');return;}stmtImport(f);}};$$('[data-cn]').forEach(r=>r.onclick=()=>({cards:cardsSheet,mail:mailSheet,sms:smsSheet,rec:recSheet,stmt:()=>$('#st-f').click(),trash:trashSheet,autob:backupsSheet,ap:apSheet,claude:claudeSheet,cal:calSheet,csv:csvExport,week:weekShare,bak:bakSheet,old:async()=>{const x=oldExport();const r=importOld(x);const n=await seedPull();toast(`📥 נוספו ${r.nt} הוצאות ו-${r.ni+n} הכנסות`);render();}})[r.dataset.cn]());}
 function cardsSheet(){const m=curM(),td=today();const T=txM(m).filter(t=>t.d<=td);const tot=k=>sum(T.filter(t=>(cardOf(t)||'none')===k));
   sheet(`<h2>💳 הכרטיסים שלי</h2><p class="sub">כל הוצאה משויכת לכרטיס שבו שילמת. Apple Pay נרשם ל"${esc((cardById(D.apCard||'debit')||{}).n||'')}", SMS לפי שם החברה בהודעה, ופירוט לפי מה שבוחרים בייבוא.</p>
   <div class="list">${cards().map(c=>`<div class="it" data-ce="${c.id}"><div class="ic">${c.ic}</div><div class="t"><b>${esc(c.n)}${c.l4?' · '+esc(c.l4):''}</b><span>החודש: ${fmt(tot(c.id))}${D.apCard===c.id||(!D.apCard&&c.id==='debit')?' · Apple Pay':''}</span></div><div class="v muted">✏️</div></div>`).join('')}
